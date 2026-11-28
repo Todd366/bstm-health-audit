@@ -7,6 +7,7 @@ import { validateAuditPayload } from "@/lib/validation";
 import { loadQuestions } from "@/lib/questions";
 import { saveReport, markElosStatus } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
+import { cleanRef, returnToActivation } from "@/lib/activationReturn";
 
 export const dynamic = "force-dynamic";
 
@@ -49,5 +50,15 @@ export async function POST(req: NextRequest) {
   if (!elos.sent && body.exportToElos !== false) console.error("[submit-audit] ELOS export failed:", elos.error);
   if (supabase && reportId) await markElosStatus(supabase, reportId, elos.sent, elos.error);
 
-  return NextResponse.json({ report, saved: !!reportId, elosSent: elos.sent });
+  // A reference means this audit was asked for by BSTM Activation: send the signed result back.
+  const ref = cleanRef(body.ref);
+  const activation = ref ? await returnToActivation(ref, report, body.answers) : null;
+  if (activation && !activation.sent) console.error("[submit-audit] Activation return failed:", activation.error);
+
+  return NextResponse.json({
+    report,
+    saved: !!reportId,
+    elosSent: elos.sent,
+    activation: activation ? { sent: activation.sent, error: activation.error } : null,
+  });
 }

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import AuditIntro from "./AuditIntro";
 import BusinessProfileForm, { BusinessData } from "./BusinessProfileForm";
 import CategorySection from "./CategorySection";
@@ -24,6 +24,13 @@ export default function AuditForm() {
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [submitStatus, setSubmitStatus] = useState<"idle" | "sending" | "ok" | "fail">("idle");
   const [report, setReport] = useState<any>(null);
+  const [ref, setRef] = useState<string | null>(null);
+  const [returned, setReturned] = useState<"none" | "sending" | "sent" | "fail">("none");
+
+  useEffect(() => {
+    const r = new URLSearchParams(window.location.search).get("ref");
+    if (r && /^[0-9a-f-]{36}$/i.test(r)) setRef(r);
+  }, []);
 
   const totalSteps = categories.length + 2;
   const currentCategory = step >= 2 && step <= categories.length + 1 ? categories[step - 2] : null;
@@ -44,16 +51,24 @@ export default function AuditForm() {
     setReport(finalReport);
     setStep(categories.length + 2);
 
+    await submitToServer(settings.autoExportElos);
+  }
+
+  async function submitToServer(exportToElos: boolean) {
     setSubmitStatus("sending");
+    if (ref) setReturned("sending");
     try {
       const res = await fetch("/api/submit-audit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ business, answers, exportToElos: settings.autoExportElos }),
+        body: JSON.stringify({ business, answers, exportToElos, ref }),
       });
       setSubmitStatus(res.ok ? "ok" : "fail");
+      const data = res.ok ? await res.json() : null;
+      if (ref) setReturned(data?.activation?.sent ? "sent" : "fail");
     } catch {
       setSubmitStatus("fail");
+      if (ref) setReturned("fail");
     }
   }
 
@@ -96,6 +111,20 @@ export default function AuditForm() {
             weaknesses={report.diagnosis.weaknesses}
           />
           <ImprovementSuggestions weaknesses={report.diagnosis.weaknesses} />
+          {ref && (
+            <div className="card rounded-2xl p-4 mb-6 text-sm" role="status">
+              {returned === "sending" && "Sending your result to BSTM…"}
+              {returned === "sent" && "Your result has been sent to BSTM. You can close this page and read it in your BSTM account."}
+              {returned === "fail" && (
+                <>
+                  <p className="mb-3">We could not send your result to BSTM yet. Your answers are still here.</p>
+                  <button onClick={() => submitToServer(getSettings().autoExportElos)} className="w-full rounded-xl py-3 border border-gray-600">
+                    Try sending again
+                  </button>
+                </>
+              )}
+            </div>
+          )}
           <BSTMRecommendations businessName={business?.name || ""} />
           <BSTMDiscoveryButton />
           <button
