@@ -26,6 +26,7 @@ export default function AuditForm() {
   const [report, setReport] = useState<any>(null);
   const [ref, setRef] = useState<string | null>(null);
   const [returned, setReturned] = useState<"none" | "sending" | "sent" | "fail">("none");
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   useEffect(() => {
     const r = new URLSearchParams(window.location.search).get("ref");
@@ -54,20 +55,46 @@ export default function AuditForm() {
     await submitToServer(settings.autoExportElos);
   }
 
-  async function submitToServer(exportToElos: boolean) {
-    setSubmitStatus("sending");
-    if (ref) setReturned("sending");
+  async function submitToServer(exportToElos: boolean, operation?: "retry-activation") {
+    const isActivationRetry = operation === "retry-activation";
+    if (isActivationRetry) setReturned("sending");
+    else setSubmitStatus("sending");
+    setSubmitError(null);
+
     try {
       const res = await fetch("/api/submit-audit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ business, answers, exportToElos, ref }),
+        body: JSON.stringify({
+          business,
+          answers,
+          exportToElos,
+          ref,
+          ...(operation ? { operation } : {}),
+        }),
       });
-      setSubmitStatus(res.ok ? "ok" : "fail");
-      const data = res.ok ? await res.json() : null;
-      if (ref) setReturned(data?.activation?.sent ? "sent" : "fail");
-    } catch {
-      setSubmitStatus("fail");
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.error || `Audit submission failed (${res.status})`);
+
+      if (isActivationRetry) {
+        setReturned(data?.activation?.sent ? "sent" : "fail");
+        if (!data?.activation?.sent) setSubmitError(data?.activation?.error || "Activation has not confirmed receipt.");
+        return;
+      }
+
+      setSubmitStatus("ok");
+      setSubmitError(data?.persistenceError || data?.elosError || null);
+      if (ref) {
+        setReturned(data?.activation?.sent ? "sent" : "fail");
+        if (!data?.activation?.sent) {
+          setSubmitError(data?.activation?.error || data?.persistenceError || data?.elosError || "Activation has not confirmed receipt.");
+        }
+      }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "An unexpected submission error occurred.";
+      setSubmitError(message);
+      if (isActivationRetry) setReturned("fail");
+      else setSubmitStatus("fail");
       if (ref) setReturned("fail");
     }
   }
@@ -118,12 +145,23 @@ export default function AuditForm() {
               {returned === "fail" && (
                 <>
                   <p className="mb-3">We could not send your result to BSTM yet. Your answers are still here.</p>
-                  <button onClick={() => submitToServer(getSettings().autoExportElos)} className="w-full rounded-xl py-3 border border-gray-600">
+                  <button onClick={() => submitToServer(false, "retry-activation")} className="w-full rounded-xl py-3 border border-gray-600">
                     Try sending again
                   </button>
                 </>
               )}
             </div>
+          )}
+          {!ref && submitStatus !== "idle" && (
+            <div className="card rounded-2xl p-4 mb-6 text-sm" role="status" aria-live="polite">
+              {submitStatus === "sending" && "Processing your assessment…"}
+              {submitStatus === "ok" && "Your assessment has been processed."}
+              {submitStatus === "fail" && "Your report is available on this page, but the server submission did not complete."}
+              {submitError && <p className="text-amber-300 mt-2">{submitError}</p>}
+            </div>
+          )}
+          {ref && submitError && returned !== "fail" && (
+            <p className="text-amber-300 text-sm mb-4" role="status">{submitError}</p>
           )}
           <BSTMRecommendations businessName={business?.name || ""} />
           <BSTMDiscoveryButton />
