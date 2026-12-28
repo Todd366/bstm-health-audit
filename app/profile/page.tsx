@@ -18,8 +18,10 @@ export default function ProfilePage() {
 
   const field = (key: keyof LocalProfile, label: string) => (
     <div>
-      <label className="text-xs text-gray-500 font-mono block mb-1.5">{label}</label>
+      <label htmlFor={`profile-${key}`} className="text-xs text-gray-500 font-mono block mb-1.5">{label}</label>
       <input
+        id={`profile-${key}`}
+        name={key}
         className="w-full p-3.5 rounded-xl card focus:outline-none focus:ring-1 focus:ring-emerald-500"
         value={form[key]}
         maxLength={200}
