@@ -120,6 +120,7 @@ export default function AuditForm() {
           answers={answers}
           onAnswer={(id, points) => setAnswers((prev) => ({ ...prev, [id]: points }))}
           onNext={() => (step === categories.length + 1 ? finishAudit() : setStep(step + 1))}
+          onBack={() => setStep((current) => Math.max(1, current - 1))}
           isLast={step === categories.length + 1}
         />
       )}
@@ -144,7 +145,8 @@ export default function AuditForm() {
               {returned === "sent" && "Your result has been sent to BSTM. You can close this page and read it in your BSTM account."}
               {returned === "fail" && (
                 <>
-                  <p className="mb-3">We could not send your result to BSTM yet. Your answers are still here.</p>
+                  <p className="mb-2">We could not send your result to BSTM yet. Your answers are still here.</p>
+                  {submitError && <p className="text-amber-300 mb-3">{submitError}</p>}
                   <button onClick={() => submitToServer(false, "retry-activation")} className="w-full rounded-xl py-3 border border-gray-600">
                     Try sending again
                   </button>
