@@ -5,6 +5,10 @@ export default function ScoreCard({ score }: { score: number }) {
   const [display, setDisplay] = useState(0);
 
   useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setDisplay(score);
+      return;
+    }
     let frame: number;
     const duration = 900;
     const start = performance.now();
@@ -24,8 +28,8 @@ export default function ScoreCard({ score }: { score: number }) {
     score >= 50 ? "Developing" :
     score >= 30 ? "Needs Attention" : "Critical";
 
-  const glow = score >= 70 ? "glow-emerald" : score >= 50 ? "glow-amber" : "glow-red";
-  const ringColor = score >= 70 ? "#10b981" : score >= 50 ? "#f5c542" : "#ef4444";
+  const glow = score >= 70 ? "glow-emerald" : score >= 30 ? "glow-amber" : "glow-red";
+  const ringColor = score >= 70 ? "#10b981" : score >= 30 ? "#f5c542" : "#ef4444";
   const circumference = 314;
   const offset = circumference - (circumference * display) / 100;
 
