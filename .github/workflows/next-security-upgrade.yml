@@ -4,8 +4,6 @@ on:
   push:
     branches:
       - health-audit/next-security-upgrade
-    paths:
-      - .github/workflows/next-security-upgrade.yml
 
 permissions:
   contents: write
