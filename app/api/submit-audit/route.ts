@@ -71,10 +71,8 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const elos =
-    body.exportToElos === false
-      ? { sent: false, error: "disabled by user setting" }
-      : await exportToELOS(report);
+  const elosSkipped = body.exportToElos === false;
+  const elos = elosSkipped ? { sent: false, error: undefined } : await exportToELOS(report);
   if (!elos.sent && body.exportToElos !== false) {
     console.error("[submit-audit] ELOS export failed:", elos.error);
   }
@@ -98,7 +96,8 @@ export async function POST(req: NextRequest) {
     saved: !!reportId,
     persistenceError,
     elosSent: elos.sent,
-    elosError: elos.sent ? null : elos.error || null,
+    elosSkipped,
+    elosError: elosSkipped || elos.sent ? null : elos.error || null,
     activation: activation
       ? { sent: activation.sent, error: activation.error || null }
       : null,
