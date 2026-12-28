@@ -2,7 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { areAccountsEnabled } from "@/lib/supabase/config";
 
-const PROTECTED = ["/dashboard", "/profile", "/settings", "/reports"];
+// Profile and settings are device-local pages; only account-backed areas need sign-in.
+const PROTECTED = ["/dashboard", "/reports"];
 
 export async function middleware(request: NextRequest) {
   if (!areAccountsEnabled()) return NextResponse.next();
