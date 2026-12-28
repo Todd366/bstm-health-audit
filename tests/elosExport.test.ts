@@ -44,7 +44,7 @@ test("exports the report to ELOS using the configured endpoint and shared-key he
 
     assert.deepEqual(result, { sent: true, status: 200 });
     assert.equal(capturedUrl, "https://elos.example.test/api/receive-audit");
-    assert.equal(new Headers(capturedHeaders).get("x-elos-api-key"), "test-only-secret");
+    assert.equal(new Headers(capturedHeaders).get("x-elos-api-key"), "test-only-secret-with-at-least-32-characters");
     assert.equal(capturedBody.source, "business-health-audit");
     assert.equal(capturedBody.business.name, "Test Co");
     assert.equal(capturedBody.scores.overall, 74);
