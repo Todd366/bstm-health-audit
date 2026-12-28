@@ -1,6 +1,6 @@
 # ELOS integration contract
 
-This document records the deployment contract for the Health Audit to ELOS write integration. It does not contain secrets.
+This document records the deployment contract for the Health Audit to ELOS write integration. It contains no secrets.
 
 ## Producer
 
@@ -13,27 +13,32 @@ Supported endpoint environment variables, in precedence order:
 3. `NEXT_PUBLIC_ELOS_ENDPOINT`
 4. The existing production endpoint fallback in `lib/elosExport.ts`
 
-The producer sends the JSON report payload and, when configured, the `x-elos-api-key` header using the server-only `ELOS_INGEST_KEY` variable.
+The producer requires a server-only `ELOS_INGEST_KEY` of at least 32 characters. If it is missing or too short, the producer does not make the network request and reports the export as not completed. When configured, it sends the exact key in the `x-elos-api-key` header. Never expose this key through browser code or a `NEXT_PUBLIC_*` variable.
 
 ## Receiver
 
-The ELOS receiver reads `ELOS_INGEST_KEY` in `api/_lib/auth.js`. The currently inspected receiver implementation permits write requests when this variable is absent (fail-open compatibility mode). When it is present, the receiver requires an exact matching `x-elos-api-key` header.
+The ELOS security branch `security/fail-closed-ingestion` changes `api/_lib/auth.js` to fail closed:
+- HTTP 503 when the server key is missing or shorter than 32 characters.
+- HTTP 401 when the request header is missing or incorrect.
+- Success only when the header matches the configured secret using a timing-safe comparison.
 
-This means the integration is **not authenticated** until the receiver is changed to fail closed or the shared key is configured and verified on both deployments.
+The ELOS branch also updates CORS preflight to permit the `x-elos-api-key` header.
 
 ## Required coordinated deployment
 
-1. Generate a high-entropy secret in the deployment secret manager. Never commit it to Git, put it in a public variable, or paste it into source files.
-2. Set the same `ELOS_INGEST_KEY` value as a server-only environment variable in the ELOS deployment and the Health Audit deployment.
-3. Update the ELOS receiver to fail closed when the key is missing. Preserve the existing header contract and return HTTP 401 for missing or incorrect keys.
-4. Deploy the receiver and producer in a coordinated window. Confirm a valid producer request succeeds and a request with a missing or incorrect key receives HTTP 401.
-5. Confirm the Health Audit report submission still completes when ELOS is temporarily unavailable, while the UI accurately reports that the export did not complete.
-6. Rotate the key if it is exposed. Update both deployments together.
+1. Inventory every ELOS write producer and verify its server-side header support.
+2. Generate a high-entropy secret in a deployment secret manager. Never commit it to Git, put it in a public variable, or paste it into source files.
+3. Set the same `ELOS_INGEST_KEY` value as a server-only environment variable in ELOS and every producer deployment.
+4. Deploy producer updates and the ELOS receiver in a coordinated window.
+5. Confirm valid requests succeed, missing/incorrect keys are rejected, and expected ingestion continues from every producer.
+6. Confirm Health Audit report submission still completes when ELOS is temporarily unavailable, while the UI accurately reports that the export did not complete.
+7. Rotate the key if it is exposed. Update all deployments together.
 
 ## Current verification boundary
 
-- The Health Audit producer supports the shared-key header when `ELOS_INGEST_KEY` is configured.
-- The ELOS receiver source currently contains fail-open behaviour when its key is absent.
-- Deployment environment inventories previously inspected did not show `ELOS_INGEST_KEY` on either deployment.
+- Health Audit producer code now refuses to send without a valid server-side key.
+- ELOS receiver fail-closed implementation and unit tests exist on an isolated branch.
+- ELOS unit-test workflow passed for the fail-closed guard and CORS preflight.
+- Previously inspected deployment environment inventories did not show `ELOS_INGEST_KEY` on either deployment.
 - Secret values have not been read, compared, generated, or changed.
-- This repository change does not alter production environment settings or the ELOS receiver.
+- Neither branch has been merged or deployed. Production configuration and current ELOS production behaviour remain unchanged.
