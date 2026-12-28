@@ -10,16 +10,22 @@ const links = [
 
 export default function PageNav({ active }: { active: string }) {
   return (
-    <nav className="flex flex-wrap gap-x-5 gap-y-2 mb-8 text-sm">
-      {links.map((l) => (
-        <Link
-          key={l.href}
-          href={l.href}
-          className={l.href === active ? "text-emerald-400 font-semibold" : "text-gray-400 hover:text-white"}
-        >
-          {l.label}
-        </Link>
-      ))}
+    <nav aria-label="Main navigation" className="flex flex-wrap gap-x-5 gap-y-3 mb-8 text-sm">
+      {links.map((link) => {
+        const isActive = link.href === active;
+        return (
+          <Link
+            key={link.href}
+            href={link.href}
+            aria-current={isActive ? "page" : undefined}
+            className={isActive
+              ? "text-emerald-400 font-semibold underline underline-offset-8 decoration-emerald-500/70"
+              : "text-gray-400 hover:text-white transition-colors"}
+          >
+            {link.label}
+          </Link>
+        );
+      })}
     </nav>
   );
 }
