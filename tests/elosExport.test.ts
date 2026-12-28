@@ -22,7 +22,7 @@ test("exports the report to ELOS using the configured endpoint and shared-key he
   process.env.ELOS_ENDPOINT = "https://elos.example.test/api/receive-audit";
   delete process.env.ELOS_API_URL;
   delete process.env.NEXT_PUBLIC_ELOS_ENDPOINT;
-  process.env.ELOS_INGEST_KEY = "test-only-secret";
+  process.env.ELOS_INGEST_KEY = "test-only-secret-with-at-least-32-characters";
 
   let capturedUrl = "";
   let capturedHeaders: HeadersInit | undefined;
