@@ -4,13 +4,15 @@ on:
   push:
     branches:
       - health-audit/next-security-upgrade
+    paths:
+      - .github/workflows/next-security-upgrade.yml
 
 permissions:
   contents: write
 
 concurrency:
   group: next-security-upgrade
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   upgrade:
