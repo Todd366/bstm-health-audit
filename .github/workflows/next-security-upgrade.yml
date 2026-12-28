@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   upgrade:
-    if: "!startsWith(github.event.head_commit.message, 'chore: upgrade Next.js to 16.5.3')"
+    if: "!startsWith(github.event.head_commit.message, 'chore: patch dependency security updates')"
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -35,6 +35,9 @@ jobs:
 
       - name: Update Next.js to the patched active LTS release
         run: npm install --save-exact next@16.5.3 --package-lock-only
+
+      - name: Patch remaining PostCSS advisory
+        run: npm install --save-dev --save-exact postcss@8.5.35 --package-lock-only
 
       - name: Apply compatible dependency security fixes
         run: npm audit fix || true
