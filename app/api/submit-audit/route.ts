@@ -11,35 +11,63 @@ import { cleanRef, returnToActivation } from "@/lib/activationReturn";
 
 export const dynamic = "force-dynamic";
 
+const MAX_BODY_BYTES = 64 * 1024;
+const NO_STORE = { "Cache-Control": "no-store, max-age=0" };
+
+function json(data: Record<string, unknown>, status = 200) {
+  return NextResponse.json(data, { status, headers: NO_STORE });
+}
+
 export async function POST(req: NextRequest) {
+  const declaredLength = Number(req.headers.get("content-length") || 0);
+  if (declaredLength > MAX_BODY_BYTES) {
+    return json({ error: "Request body is too large" }, 413);
+  }
+
   let body: any;
   try {
-    body = await req.json();
+    const raw = await req.text();
+    if (Buffer.byteLength(raw, "utf8") > MAX_BODY_BYTES) {
+      return json({ error: "Request body is too large" }, 413);
+    }
+    body = JSON.parse(raw);
   } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+    return json({ error: "Invalid JSON" }, 400);
   }
 
   const categories = loadQuestions();
   const check = validateAuditPayload(body, categories);
-  if (!check.ok) {
-    return NextResponse.json({ error: check.error }, { status: 400 });
-  }
+  if (!check.ok) return json({ error: check.error || "Invalid audit payload" }, 400);
 
   const scores = calculateScores(body.answers, categories);
   const diagnosis = generateDiagnosis(scores);
   const report = buildReport(body.business, scores, diagnosis);
+  const ref = cleanRef(body.ref);
 
-  // Accounts are off unless AUTH_ENABLED=true in .env.local
-  const authEnabled = process.env.AUTH_ENABLED === "true";
-  const supabase = authEnabled ? createClient() : null;
-  const user = supabase ? (await supabase.auth.getUser()).data.user : null;
+  // A retry only repeats the Activation hand-off. It must not create another
+  // report row or send a second ELOS export for the same completed assessment.
+  if (body.operation === "retry-activation") {
+    if (!ref) return json({ error: "A valid Activation reference is required" }, 400);
+    const activation = await returnToActivation(ref, report, body.answers);
+    return json({
+      activation: { sent: activation.sent, error: activation.error || null },
+      retried: true,
+    });
+  }
 
   let reportId: string | null = null;
-  if (supabase && user) {
+  let persistenceError: string | null = null;
+  if (process.env.AUTH_ENABLED === "true") {
     try {
-      reportId = await saveReport(supabase, user.id, report, body.answers);
-    } catch (err: any) {
-      console.error("[submit-audit] persist failed:", err?.message);
+      const supabase = createClient();
+      const { data: { user }, error } = await supabase.auth.getUser();
+      if (error) throw error;
+      if (user) {
+        reportId = await saveReport(supabase, user.id, report, body.answers);
+      }
+    } catch (err) {
+      persistenceError = "Report could not be saved to the account";
+      console.error("[submit-audit] persistence failed:", err);
     }
   }
 
@@ -47,18 +75,32 @@ export async function POST(req: NextRequest) {
     body.exportToElos === false
       ? { sent: false, error: "disabled by user setting" }
       : await exportToELOS(report);
-  if (!elos.sent && body.exportToElos !== false) console.error("[submit-audit] ELOS export failed:", elos.error);
-  if (supabase && reportId) await markElosStatus(supabase, reportId, elos.sent, elos.error);
+  if (!elos.sent && body.exportToElos !== false) {
+    console.error("[submit-audit] ELOS export failed:", elos.error);
+  }
 
-  // A reference means this audit was asked for by BSTM Activation: send the signed result back.
-  const ref = cleanRef(body.ref);
+  if (process.env.AUTH_ENABLED === "true" && reportId) {
+    try {
+      const supabase = createClient();
+      await markElosStatus(supabase, reportId, elos.sent, elos.error);
+    } catch (err) {
+      console.error("[submit-audit] could not update ELOS status:", err);
+    }
+  }
+
   const activation = ref ? await returnToActivation(ref, report, body.answers) : null;
-  if (activation && !activation.sent) console.error("[submit-audit] Activation return failed:", activation.error);
+  if (activation && !activation.sent) {
+    console.error("[submit-audit] Activation return failed:", activation.error);
+  }
 
-  return NextResponse.json({
+  return json({
     report,
     saved: !!reportId,
+    persistenceError,
     elosSent: elos.sent,
-    activation: activation ? { sent: activation.sent, error: activation.error } : null,
+    elosError: elos.sent ? null : elos.error || null,
+    activation: activation
+      ? { sent: activation.sent, error: activation.error || null }
+      : null,
   });
 }
