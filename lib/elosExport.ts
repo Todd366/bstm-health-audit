@@ -14,6 +14,7 @@ export async function exportToELOS(
 
   const endpoint =
     process.env.ELOS_ENDPOINT ||
+    process.env.ELOS_API_URL ||
     process.env.NEXT_PUBLIC_ELOS_ENDPOINT ||
     "https://bstm-elos.vercel.app/api/receive-audit";
 
