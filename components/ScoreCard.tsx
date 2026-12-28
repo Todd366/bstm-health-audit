@@ -36,7 +36,7 @@ export default function ScoreCard({ score }: { score: number }) {
   return (
     <div className={`card rounded-2xl p-8 mb-6 text-center animate-pop ${glow}`}>
       <p className="text-xs text-gray-500 font-mono mb-4 tracking-widest">HEALTH SCORE</p>
-      <div className="relative w-40 h-40 mx-auto mb-4">
+      <div className="relative w-40 h-40 mx-auto mb-4" role="img" aria-label={`Health score ${score} out of 100`}>
         <svg className="w-full h-full -rotate-90" viewBox="0 0 120 120">
           <circle cx="60" cy="60" r="50" fill="none" stroke="#1f2937" strokeWidth="10" />
           <circle
