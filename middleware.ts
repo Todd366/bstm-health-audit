@@ -1,10 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { areAccountsEnabled } from "@/lib/supabase/config";
 
 const PROTECTED = ["/dashboard", "/profile", "/settings", "/reports"];
 
 export async function middleware(request: NextRequest) {
-  if (process.env.AUTH_ENABLED !== "true") return NextResponse.next();
+  if (!areAccountsEnabled()) return NextResponse.next();
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
