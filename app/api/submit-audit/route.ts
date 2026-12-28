@@ -59,7 +59,7 @@ export async function POST(req: NextRequest) {
   let persistenceError: string | null = null;
   if (process.env.AUTH_ENABLED === "true") {
     try {
-      const supabase = createClient();
+      const supabase = await createClient();
       const { data: { user }, error } = await supabase.auth.getUser();
       if (error) throw error;
       if (user) {
@@ -79,7 +79,7 @@ export async function POST(req: NextRequest) {
 
   if (process.env.AUTH_ENABLED === "true" && reportId) {
     try {
-      const supabase = createClient();
+      const supabase = await createClient();
       await markElosStatus(supabase, reportId, elos.sent, elos.error);
     } catch (err) {
       console.error("[submit-audit] could not update ELOS status:", err);
