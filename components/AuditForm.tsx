@@ -107,6 +107,7 @@ export default function AuditForm() {
 
       {step === 1 && (
         <BusinessProfileForm
+          initialData={business}
           onNext={(data) => {
             setBusiness(data);
             setStep(2);
