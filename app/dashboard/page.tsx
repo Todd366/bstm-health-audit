@@ -2,10 +2,12 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ratingLabel } from "@/lib/scoring";
+import { areAccountsEnabled } from "@/lib/supabase/config";
 
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
+  if (!areAccountsEnabled()) redirect("/login?error=accounts-disabled");
   const supabase = createClient();
   const {
     data: { user },
