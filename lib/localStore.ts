@@ -61,27 +61,39 @@ export function saveSettings(s: LocalSettings): boolean {
 }
 
 export function getHistory(): HistoryEntry[] {
-  const h = readJSON(KEY_HISTORY);
-  if (!Array.isArray(h)) return [];
-  return h
+  const stored = readJSON(KEY_HISTORY);
+  if (!Array.isArray(stored)) return [];
+
+  return stored
     .filter((entry: any) => entry && typeof entry.id === "string")
-    .map((entry: any) => ({
-      id: entry.id,
-      createdAt: typeof entry.createdAt === "string" ? entry.createdAt : new Date(0).toISOString(),
-      business: entry.business && typeof entry.business === "object" && !Array.isArray(entry.business)
-        ? entry.business
-        : {},
-      overall: typeof entry.overall === "number" && Number.isFinite(entry.overall)
-        ? Math.max(0, Math.min(100, entry.overall))
-        : 0,
-      categories: entry.categories && typeof entry.categories === "object" && !Array.isArray(entry.categories)
-        ? Object.fromEntries(Object.entries(entry.categories).filter(([, value]) => typeof value === "number" && Number.isFinite(value)))
-        : {},
-      diagnosis: {
-        strengths: Array.isArray(entry.diagnosis?.strengths) ? entry.diagnosis.strengths.filter((value: unknown) => typeof value === "string") : [],
-        weaknesses: Array.isArray(entry.diagnosis?.weaknesses) ? entry.diagnosis.weaknesses.filter((value: unknown) => typeof value === "string") : [],
-      },
-    }));
+    .map((entry: any): HistoryEntry => {
+      const categories: Record<string, number> = {};
+      if (entry.categories && typeof entry.categories === "object" && !Array.isArray(entry.categories)) {
+        Object.entries(entry.categories).forEach(([key, value]) => {
+          if (typeof value === "number" && Number.isFinite(value)) categories[key] = value;
+        });
+      }
+
+      return {
+        id: entry.id,
+        createdAt: typeof entry.createdAt === "string" ? entry.createdAt : new Date(0).toISOString(),
+        business: entry.business && typeof entry.business === "object" && !Array.isArray(entry.business)
+          ? entry.business
+          : {},
+        overall: typeof entry.overall === "number" && Number.isFinite(entry.overall)
+          ? Math.max(0, Math.min(100, entry.overall))
+          : 0,
+        categories,
+        diagnosis: {
+          strengths: Array.isArray(entry.diagnosis?.strengths)
+            ? entry.diagnosis.strengths.filter((value: unknown) => typeof value === "string")
+            : [],
+          weaknesses: Array.isArray(entry.diagnosis?.weaknesses)
+            ? entry.diagnosis.weaknesses.filter((value: unknown) => typeof value === "string")
+            : [],
+        },
+      };
+    });
 }
 
 export function addHistory(entry: Omit<HistoryEntry, "id" | "createdAt">): boolean {
