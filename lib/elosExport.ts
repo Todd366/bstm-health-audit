@@ -14,11 +14,19 @@ export async function exportToELOS(
 
   const endpoint =
     process.env.ELOS_ENDPOINT ||
+    process.env.ELOS_API_URL ||
     process.env.NEXT_PUBLIC_ELOS_ENDPOINT ||
     "https://bstm-elos.vercel.app/api/receive-audit";
 
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (process.env.ELOS_INGEST_KEY) headers["x-elos-api-key"] = process.env.ELOS_INGEST_KEY;
+  const ingestKey = process.env.ELOS_INGEST_KEY;
+  if (!ingestKey || ingestKey.length < 32) {
+    return { sent: false, error: "ELOS_INGEST_KEY is not configured with a valid server-side secret" };
+  }
+
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    "x-elos-api-key": ingestKey,
+  };
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 8000);

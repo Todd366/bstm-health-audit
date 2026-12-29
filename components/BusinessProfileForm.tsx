@@ -8,48 +8,95 @@ export interface BusinessData {
   location: string;
 }
 
-export default function BusinessProfileForm({ onNext }: { onNext: (profile: BusinessData) => void }) {
-  const [form, setForm] = useState<BusinessData>({ name: "", industry: "", location: "" });
+export default function BusinessProfileForm({
+  onNext,
+  initialData,
+}: {
+  onNext: (profile: BusinessData) => void;
+  initialData?: BusinessData | null;
+}) {
+  const [form, setForm] = useState<BusinessData>(
+    initialData || { name: "", industry: "", location: "" }
+  );
+
   useEffect(() => {
-    const p = getProfile();
-    if (p.name || p.industry || p.location) {
-      setForm((f) => ({ name: f.name || p.name, industry: f.industry || p.industry, location: f.location || p.location }));
+    if (initialData) {
+      setForm(initialData);
+      return;
     }
-  }, []);
+    const profile = getProfile();
+    if (profile.name || profile.industry || profile.location) {
+      setForm((current) => ({
+        name: current.name || profile.name,
+        industry: current.industry || profile.industry,
+        location: current.location || profile.location,
+      }));
+    }
+  }, [initialData]);
+
+  function update(field: keyof BusinessData, value: string) {
+    setForm((current) => ({ ...current, [field]: value }));
+  }
+
   return (
     <form
-      onSubmit={(e) => { e.preventDefault(); onNext(form); }}
-      className="space-y-5"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onNext({
+          name: form.name.trim(),
+          industry: form.industry.trim(),
+          location: form.location.trim(),
+        });
+      }}
+      className="card rounded-2xl p-5 sm:p-7 space-y-5"
     >
       <div>
-        <label className="text-xs text-gray-500 font-mono block mb-1.5">BUSINESS NAME</label>
+        <p className="text-xs text-emerald-400 font-mono tracking-widest mb-2">BUSINESS PROFILE</p>
+        <h2 className="text-xl font-bold">Tell us about your business</h2>
+        <p className="text-sm text-gray-400 mt-2">This context helps make your assessment report relevant.</p>
+      </div>
+      <div>
+        <label htmlFor="business-name" className="text-xs text-gray-400 font-mono block mb-2">BUSINESS NAME</label>
         <input
+          id="business-name"
+          name="businessName"
+          autoComplete="organization"
           required
-          className="w-full p-3.5 rounded-xl card focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-shadow"
+          maxLength={200}
+          className="w-full p-3.5 rounded-xl bg-white/[0.03] border border-white/10 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-shadow"
           value={form.name}
-          onChange={(e) => setForm({ ...form, name: e.target.value })}
+          onChange={(event) => update("name", event.target.value)}
         />
       </div>
       <div>
-        <label className="text-xs text-gray-500 font-mono block mb-1.5">INDUSTRY</label>
+        <label htmlFor="business-industry" className="text-xs text-gray-400 font-mono block mb-2">INDUSTRY</label>
         <input
+          id="business-industry"
+          name="industry"
           required
-          className="w-full p-3.5 rounded-xl card focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-shadow"
+          maxLength={200}
+          placeholder="e.g. Retail, construction, professional services"
+          className="w-full p-3.5 rounded-xl bg-white/[0.03] border border-white/10 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-shadow"
           value={form.industry}
-          onChange={(e) => setForm({ ...form, industry: e.target.value })}
+          onChange={(event) => update("industry", event.target.value)}
         />
       </div>
       <div>
-        <label className="text-xs text-gray-500 font-mono block mb-1.5">LOCATION</label>
+        <label htmlFor="business-location" className="text-xs text-gray-400 font-mono block mb-2">LOCATION</label>
         <input
+          id="business-location"
+          name="location"
+          autoComplete="address-level2"
           required
-          className="w-full p-3.5 rounded-xl card focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-shadow"
+          maxLength={200}
+          placeholder="Town, city or region"
+          className="w-full p-3.5 rounded-xl bg-white/[0.03] border border-white/10 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-shadow"
           value={form.location}
-          onChange={(e) => setForm({ ...form, location: e.target.value })}
+          onChange={(event) => update("location", event.target.value)}
         />
       </div>
-      <button className="w-full bg-emerald-500 hover:bg-emerald-400 transition-colors text-black font-semibold py-3.5 rounded-xl mt-2">
-        Begin Audit
+      <button type="submit" className="btn-primary w-full text-black font-semibold py-3.5 rounded-xl mt-2">
+        Continue to assessment
       </button>
     </form>
   );

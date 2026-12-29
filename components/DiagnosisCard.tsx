@@ -20,7 +20,7 @@ export default function DiagnosisCard({
 
       <p className="text-xs text-gray-500 font-mono mb-2 tracking-widest">TO IMPROVE</p>
       <div className="space-y-2">
-        {weaknesses.map((w) => (
+        {weaknesses.length === 0 ? <p className="text-gray-500 text-sm">No priority weaknesses were identified in this assessment.</p> : weaknesses.map((w) => (
           <div key={w} className="flex items-center gap-2 px-3 py-2 rounded-xl bg-red-500/5 border border-red-500/15 text-sm text-red-300">
             <span>→</span> {w}
           </div>

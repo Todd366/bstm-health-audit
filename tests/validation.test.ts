@@ -44,3 +44,29 @@ test("accepts partial answers that are all valid", () => {
   const pts = cats[0].questions[0].answers[0].points;
   assert.equal(validateAuditPayload({ ...good(), answers: { [firstId]: pts } }, cats).ok, true);
 });
+
+test("requires a non-empty business name, industry, and location", () => {
+  for (const field of ["name", "industry", "location"] as const) {
+    const profile = { ...good().business, [field]: "   " };
+    assert.equal(validateAuditPayload({ ...good(), business: profile }, cats).ok, false);
+    const missing = { ...good().business } as Record<string, string>;
+    delete missing[field];
+    assert.equal(validateAuditPayload({ ...good(), business: missing }, cats).ok, false);
+  }
+});
+
+test("rejects non-finite business numbers and answer values", () => {
+  assert.equal(validateAuditPayload({ ...good(), business: { ...good().business, size: Infinity } }, cats).ok, false);
+  const firstId = cats[0].questions[0].id;
+  assert.equal(validateAuditPayload({ ...good(), answers: { [firstId]: NaN } }, cats).ok, false);
+});
+
+test("rejects array payloads and excessive answer entries", () => {
+  assert.equal(validateAuditPayload([], cats).ok, false);
+  const tooMany: Record<string, number> = {};
+  cats.forEach((category) => category.questions.forEach((question) => {
+    tooMany[question.id] = question.answers[0].points;
+  }));
+  tooMany.extra = 0;
+  assert.equal(validateAuditPayload({ ...good(), answers: tooMany }, cats).ok, false);
+});

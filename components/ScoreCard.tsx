@@ -5,6 +5,10 @@ export default function ScoreCard({ score }: { score: number }) {
   const [display, setDisplay] = useState(0);
 
   useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setDisplay(score);
+      return;
+    }
     let frame: number;
     const duration = 900;
     const start = performance.now();
@@ -24,15 +28,15 @@ export default function ScoreCard({ score }: { score: number }) {
     score >= 50 ? "Developing" :
     score >= 30 ? "Needs Attention" : "Critical";
 
-  const glow = score >= 70 ? "glow-emerald" : score >= 50 ? "glow-amber" : "glow-red";
-  const ringColor = score >= 70 ? "#10b981" : score >= 50 ? "#f5c542" : "#ef4444";
+  const glow = score >= 70 ? "glow-emerald" : score >= 30 ? "glow-amber" : "glow-red";
+  const ringColor = score >= 70 ? "#10b981" : score >= 30 ? "#f5c542" : "#ef4444";
   const circumference = 314;
   const offset = circumference - (circumference * display) / 100;
 
   return (
     <div className={`card rounded-2xl p-8 mb-6 text-center animate-pop ${glow}`}>
       <p className="text-xs text-gray-500 font-mono mb-4 tracking-widest">HEALTH SCORE</p>
-      <div className="relative w-40 h-40 mx-auto mb-4">
+      <div className="relative w-40 h-40 mx-auto mb-4" role="img" aria-label={`Health score ${score} out of 100`}>
         <svg className="w-full h-full -rotate-90" viewBox="0 0 120 120">
           <circle cx="60" cy="60" r="50" fill="none" stroke="#1f2937" strokeWidth="10" />
           <circle

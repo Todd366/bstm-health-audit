@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { areAccountsEnabled } from "@/lib/supabase/config";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
+  if (!areAccountsEnabled()) return NextResponse.redirect(`${origin}/login?error=accounts-disabled`);
   const code = searchParams.get("code");
 
   let next = "/dashboard";
@@ -17,7 +19,7 @@ export async function GET(request: NextRequest) {
   }
 
   if (code) {
-    const supabase = createClient();
+    const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
       const res = NextResponse.redirect(`${origin}${next}`);
