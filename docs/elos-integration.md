@@ -16,12 +16,12 @@ The producer requires a server-only `ELOS_INGEST_KEY` of at least 32 characters.
 
 ## Receiver
 
-The ELOS security branch `security/fail-closed-ingestion` changes `api/_lib/auth.js` to fail closed:
+The ELOS receiver on the current `master` branch implements fail-closed authentication in `api/_lib/auth.js`:
 - HTTP 503 when the server key is missing or shorter than 32 characters.
 - HTTP 401 when the request header is missing or incorrect.
 - Success only when the header matches the configured secret using a timing-safe comparison.
 
-The ELOS branch also updates CORS preflight to permit the `x-elos-api-key` header.
+The current receiver's CORS preflight permits the `x-elos-api-key` header.
 
 ## Required coordinated deployment
 
@@ -36,8 +36,8 @@ The ELOS branch also updates CORS preflight to permit the `x-elos-api-key` heade
 ## Current verification boundary
 
 - Health Audit producer code now refuses to send without a valid server-side key.
-- ELOS receiver fail-closed implementation and unit tests exist on an isolated branch.
-- ELOS unit-test workflow passed for the fail-closed guard and CORS preflight.
-- Previously inspected deployment environment inventories did not show `ELOS_INGEST_KEY` on either deployment.
-- Secret values have not been read, compared, generated, or changed.
-- The Health Audit producer change is proposed in PR #12 and has not yet been merged or deployed. The ELOS receiver branch remains separate. Production configuration and current ELOS production behaviour remain unchanged.
+- Health Audit producer HTTPS and redirect protections were merged in PR #12.
+- The ELOS receiver's fail-closed guard is present on its current `master` branch.
+- The Vercel environment inventories for both producer and receiver projects did not list `ELOS_INGEST_KEY` at the 30 December 2026 inspection.
+- Secret values have not been read or compared. Matching secret configuration remains unverified.
+- The latest Health Audit production deployment is behind the merged source branch. Production configuration and live ingestion remain unverified.
