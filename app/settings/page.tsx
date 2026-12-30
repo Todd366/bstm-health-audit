@@ -48,7 +48,7 @@ export default function SettingsPage() {
       <h1 className="text-2xl font-bold mb-6">Settings</h1>
       <div className="space-y-3 mb-8">
         {row("autoExportElos", "Send results to ELOS", "When enabled, the server attempts a separate ELOS export. Delivery requires the server-side ELOS endpoint and ingest secret to be configured; this setting is stored on this device.")}
-        {row("saveHistory", "Save audit history on this device", "Keeps up to 50 completed audit summaries in this browser. This is separate from account reports.")}
+        {row("saveHistory", "Save audit history on this device", "Keeps up to 50 completed assessments, including answers and results, in this browser. This is separate from account reports.")}
       </div>
       <div className="card rounded-2xl p-4 flex items-center justify-between">
         <div>
