@@ -40,10 +40,18 @@ test("profile and settings retain their existing storage behaviour", () => {
   } finally { env.restore(); }
 });
 
-test("preserves an existing saved ELOS export preference", () => {
+test("resets the legacy implicit ELOS default while preserving local history settings", () => {
   const env = installStorage();
   try {
-    env.values.set("bstm_audit_settings", JSON.stringify({ autoExportElos: true, saveHistory: true }));
+    env.values.set("bstm_audit_settings", JSON.stringify({ autoExportElos: true, saveHistory: false }));
+    assert.deepEqual(getSettings(), { autoExportElos: false, saveHistory: false });
+  } finally { env.restore(); }
+});
+
+test("preserves an explicitly versioned ELOS opt-in preference", () => {
+  const env = installStorage();
+  try {
+    env.values.set("bstm_audit_settings", JSON.stringify({ version: 2, autoExportElos: true, saveHistory: true }));
     assert.deepEqual(getSettings(), { autoExportElos: true, saveHistory: true });
   } finally { env.restore(); }
 });
