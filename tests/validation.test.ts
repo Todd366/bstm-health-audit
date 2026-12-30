@@ -12,7 +12,7 @@ function goodAnswers() {
 }
 const good = () => ({ business: { name: "Test Co", industry: "Retail", location: "Gaborone" }, answers: goodAnswers() });
 
-test("accepts a valid payload", () => {
+test("accepts a complete valid payload", () => {
   assert.equal(validateAuditPayload(good(), cats).ok, true);
 });
 
@@ -35,14 +35,17 @@ test("rejects bad answers", () => {
   assert.equal(validateAuditPayload({ ...good(), answers: [] }, cats).ok, false);
   assert.equal(validateAuditPayload({ ...good(), answers: { zz: 100 } }, cats).ok, false);
   const firstId = cats[0].questions[0].id;
-  assert.equal(validateAuditPayload({ ...good(), answers: { [firstId]: 37 } }, cats).ok, false);
-  assert.equal(validateAuditPayload({ ...good(), answers: { [firstId]: "100" as any } }, cats).ok, false);
+  assert.equal(validateAuditPayload({ ...good(), answers: { ...goodAnswers(), [firstId]: 37 } }, cats).ok, false);
+  assert.equal(validateAuditPayload({ ...good(), answers: { ...goodAnswers(), [firstId]: "100" as any } }, cats).ok, false);
 });
 
-test("accepts partial answers that are all valid", () => {
-  const firstId = cats[0].questions[0].id;
-  const pts = cats[0].questions[0].answers[0].points;
-  assert.equal(validateAuditPayload({ ...good(), answers: { [firstId]: pts } }, cats).ok, true);
+test("rejects incomplete submissions and unknown extra questions", () => {
+  const answers = goodAnswers();
+  const firstId = Object.keys(answers)[0];
+  const partial = { ...answers };
+  delete partial[firstId];
+  assert.equal(validateAuditPayload({ ...good(), answers: partial }, cats).ok, false);
+  assert.equal(validateAuditPayload({ ...good(), answers: { ...answers, unexpected: 0 } }, cats).ok, false);
 });
 
 test("requires a non-empty business name, industry, and location", () => {
@@ -57,16 +60,11 @@ test("requires a non-empty business name, industry, and location", () => {
 
 test("rejects non-finite business numbers and answer values", () => {
   assert.equal(validateAuditPayload({ ...good(), business: { ...good().business, size: Infinity } }, cats).ok, false);
-  const firstId = cats[0].questions[0].id;
-  assert.equal(validateAuditPayload({ ...good(), answers: { [firstId]: NaN } }, cats).ok, false);
+  const answers = goodAnswers();
+  const firstId = Object.keys(answers)[0];
+  assert.equal(validateAuditPayload({ ...good(), answers: { ...answers, [firstId]: NaN } }, cats).ok, false);
 });
 
-test("rejects array payloads and excessive answer entries", () => {
+test("rejects array payloads", () => {
   assert.equal(validateAuditPayload([], cats).ok, false);
-  const tooMany: Record<string, number> = {};
-  cats.forEach((category) => category.questions.forEach((question) => {
-    tooMany[question.id] = question.answers[0].points;
-  }));
-  tooMany.extra = 0;
-  assert.equal(validateAuditPayload({ ...good(), answers: tooMany }, cats).ok, false);
 });
