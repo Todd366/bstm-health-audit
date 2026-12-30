@@ -174,10 +174,14 @@ export function deleteHistory(id: string): boolean {
   return writeJSON(KEY_HISTORY, getHistory().filter((e) => e.id !== id));
 }
 
-export function clearHistory(): void {
+export function clearHistory(): boolean {
   try {
-    if (typeof window !== "undefined") window.localStorage.removeItem(KEY_HISTORY);
-  } catch {}
+    if (typeof window === "undefined") return false;
+    window.localStorage.removeItem(KEY_HISTORY);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export interface AuditDraft {
