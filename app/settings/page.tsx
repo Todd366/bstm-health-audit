@@ -26,9 +26,9 @@ export default function SettingsPage() {
 
   function wipe() {
     if (!window.confirm("Delete all saved audits on this device?")) return;
-    clearHistory();
-    setCount(0);
-    setMsg("Local history cleared.");
+    const cleared = clearHistory();
+    setCount(getHistory().length);
+    setMsg(cleared ? "Local history cleared." : "Could not clear local history. Browser storage may be blocked.");
   }
 
   const row = (key: keyof LocalSettings, title: string, desc: string) => (
