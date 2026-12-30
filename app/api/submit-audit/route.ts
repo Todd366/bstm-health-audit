@@ -9,6 +9,7 @@ import { saveReport, markElosStatus } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
 import { areAccountsEnabled } from "@/lib/supabase/config";
 import { cleanRef, returnToActivation } from "@/lib/activationReturn";
+import { BodyTooLargeError, readLimitedBody } from "@/lib/readLimitedBody";
 
 export const dynamic = "force-dynamic";
 
@@ -32,12 +33,12 @@ export async function POST(req: NextRequest) {
 
   let body: any;
   try {
-    const raw = await req.text();
-    if (Buffer.byteLength(raw, "utf8") > MAX_BODY_BYTES) {
+    const raw = await readLimitedBody(req.body, MAX_BODY_BYTES);
+    body = JSON.parse(raw);
+  } catch (err) {
+    if (err instanceof BodyTooLargeError) {
       return json({ error: "Request body is too large" }, 413);
     }
-    body = JSON.parse(raw);
-  } catch {
     return json({ error: "Invalid JSON" }, 400);
   }
 
