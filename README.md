@@ -40,7 +40,8 @@ The Activation hand-off and ELOS export are separate integrations with separate 
 
 ## Data location
 
-- Local profile, preferences, in-progress draft, and local history are stored in this browser's local storage on this device.
+- Local profile, preferences, and in-progress draft are stored in this browser's local storage on this device.
+- When local history saving is enabled, the 50 most recent completed assessments are stored on this device, including business details, scores, diagnosis, and the selected answer values. Older records created before answer retention was added remain viewable as summaries without detailed responses.
 - When account features are enabled and the user is signed in, completed reports are stored in the configured Supabase project's `audit_reports` table, including business details, scores, diagnosis, and answers.
 - ELOS receives the business profile, scores, diagnosis, and timestamp. The Activation hand-off receives the reference, business profile, scores, diagnosis, and assessment answers.
 

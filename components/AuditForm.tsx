@@ -70,6 +70,7 @@ export default function AuditForm() {
         overall: scores.overall,
         categories: scores.categories,
         diagnosis,
+        answers,
       });
     }
     setReport(finalReport);

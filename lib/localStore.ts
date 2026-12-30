@@ -7,6 +7,7 @@ export interface HistoryEntry {
   overall: number;
   categories: Record<string, number>;
   diagnosis: { strengths: string[]; weaknesses: string[] };
+  answers?: Record<string, number>;
 }
 
 const KEY_PROFILE = "bstm_audit_profile";
@@ -45,6 +46,17 @@ function safeBusiness(value: any): Record<string, any> {
     else if (typeof item === "number" && Number.isFinite(item)) business[key] = item;
   });
   return business;
+}
+
+function safeAnswers(value: any): Record<string, number> | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const answers: Record<string, number> = {};
+  Object.entries(value).slice(0, 100).forEach(([id, points]) => {
+    if (id.length <= 100 && typeof points === "number" && Number.isFinite(points) && points >= 0 && points <= 100) {
+      answers[id] = points;
+    }
+  });
+  return Object.keys(answers).length ? answers : undefined;
 }
 
 function safeDate(value: unknown): string {
@@ -107,6 +119,7 @@ export function getHistory(): HistoryEntry[] {
         business: safeBusiness(entry.business),
         overall: safeScore(entry.overall),
         categories,
+        answers: safeAnswers(entry.answers),
         diagnosis: {
           strengths: Array.isArray(entry.diagnosis?.strengths)
             ? entry.diagnosis.strengths.filter((value: unknown) => typeof value === "string").slice(0, 30)
@@ -142,6 +155,7 @@ export function addHistory(entry: Omit<HistoryEntry, "id" | "createdAt">): boole
         .filter(([, value]) => typeof value === "number" && Number.isFinite(value))
         .map(([key, value]) => [key, safeScore(value)])
     ),
+    answers: safeAnswers(entry.answers),
     diagnosis: {
       strengths: Array.isArray(entry.diagnosis?.strengths) ? entry.diagnosis.strengths.slice(0, 30) : [],
       weaknesses: Array.isArray(entry.diagnosis?.weaknesses) ? entry.diagnosis.weaknesses.slice(0, 30) : [],

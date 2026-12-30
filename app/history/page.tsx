@@ -5,6 +5,7 @@ import Link from "next/link";
 import PageNav from "@/components/PageNav";
 import { HistoryEntry, getHistory, deleteHistory } from "@/lib/localStore";
 import { ratingLabel } from "@/lib/scoring";
+import { loadQuestions } from "@/lib/questions";
 
 function formatDate(value: string): string {
   const date = new Date(value);
@@ -14,6 +15,12 @@ function formatDate(value: string): string {
     timeStyle: "short",
   }).format(date);
 }
+
+const questionLookup = new Map(
+  loadQuestions().flatMap((category) =>
+    category.questions.map((question) => [question.id, { ...question, category: category.category }] as const)
+  )
+);
 
 export default function HistoryPage() {
   const [items, setItems] = useState<HistoryEntry[] | null>(null);
@@ -108,6 +115,26 @@ export default function HistoryPage() {
                           );
                         })}
                       </div>
+
+                      {entry.answers && Object.keys(entry.answers).length > 0 && (
+                        <div className="mt-5">
+                          <h3 className="mb-3 text-xs font-mono tracking-widest text-gray-500">ASSESSMENT RESPONSES</h3>
+                          <ol className="space-y-3">
+                            {Object.entries(entry.answers).map(([questionId, points], responseIndex) => {
+                              const question = questionLookup.get(questionId);
+                              const answer = question?.answers.find((option) => option.points === points)?.label;
+                              if (!question) return null;
+                              return (
+                                <li key={questionId} className="border-b border-white/[0.07] pb-3 last:border-0">
+                                  <p className="text-xs text-gray-500">{question.category} · Question {responseIndex + 1}</p>
+                                  <p className="mt-1 text-sm text-gray-200">{question.question}</p>
+                                  <p className="mt-1 text-sm text-emerald-300">{answer || "Recorded response unavailable"}</p>
+                                </li>
+                              );
+                            })}
+                          </ol>
+                        </div>
+                      )}
 
                       {entry.diagnosis.weaknesses.length > 0 && (
                         <div className="mt-5">

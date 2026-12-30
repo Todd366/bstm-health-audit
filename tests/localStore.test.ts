@@ -70,6 +70,18 @@ test("history sanitises malformed entries and clamps scores", () => {
   } finally { env.restore(); }
 });
 
+test("history preserves completed assessment answers and filters malformed values", () => {
+  const env = installStorage();
+  try {
+    assert.equal(addHistory({ ...sample(), answers: { dp1: 100, mk1: 50, invalid: NaN, text: "100" as any } }), true);
+    assert.deepEqual(getHistory()[0].answers, { dp1: 100, mk1: 50 });
+    env.values.set("bstm_audit_history", JSON.stringify([
+      { id: "legacy", createdAt: "2026-01-01T00:00:00.000Z", business: {}, overall: 50, categories: {}, diagnosis: {}, answers: { good: 30, bad: -1, high: 101 } }
+    ]));
+    assert.deepEqual(getHistory()[0].answers, { good: 30 });
+  } finally { env.restore(); }
+});
+
 test("history is capped at 50 records", () => {
   const env = installStorage();
   try {

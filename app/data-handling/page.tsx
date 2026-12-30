@@ -3,7 +3,7 @@ import PageNav from "@/components/PageNav";
 const sections = [
   {
     title: "Stored in this browser",
-    body: "The business profile, preferences, in-progress assessment draft, and optional local assessment history use this browser's local storage on this device. Browser storage can be cleared by the browser or device. Local history is limited to the 50 most recent completed summaries.",
+    body: "The business profile, preferences, in-progress assessment draft, and optional local assessment history use this browser's local storage on this device. Browser storage can be cleared by the browser or device. Local history is limited to the 50 most recent completed assessments and includes their answers, scores, and diagnosis when history saving is enabled.",
   },
   {
     title: "Stored in an account",
