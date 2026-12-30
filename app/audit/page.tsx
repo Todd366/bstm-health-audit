@@ -17,7 +17,7 @@ export default function AuditPage() {
         <AuditForm />
         <footer className="max-w-2xl mx-auto mt-10 pt-5 border-t border-white/10 text-xs text-gray-500 flex flex-wrap justify-between gap-2">
           <span>BSTM · Practical technology systems, built in Botswana.</span>
-          <span>Your answers remain available on this device while you complete the audit.</span>
+          <span>Your in-progress answers are saved locally in this browser so you can resume if you leave or refresh.</span>
         </footer>
       </div>
     </main>
