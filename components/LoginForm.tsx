@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { safeAccountRedirect } from "@/lib/safeRedirect";
 
 export default function LoginForm({ accountsEnabled }: { accountsEnabled: boolean }) {
   const [email, setEmail] = useState("");
@@ -28,7 +29,7 @@ export default function LoginForm({ accountsEnabled }: { accountsEnabled: boolea
       return;
     }
     setStatus("sending");
-    const next = new URLSearchParams(window.location.search).get("next") || "/dashboard";
+    const next = safeAccountRedirect(new URLSearchParams(window.location.search).get("next"));
     document.cookie = `bstm_next=${encodeURIComponent(next)}; path=/; max-age=900; SameSite=Lax`;
     try {
       const supabase = createClient();
@@ -42,7 +43,7 @@ export default function LoginForm({ accountsEnabled }: { accountsEnabled: boolea
         setMsg(
           message.includes("rate") || message.includes("too many")
             ? "Too many requests. Wait a few minutes and try again."
-            : "Could not send the link: " + error.message
+            : "Could not send the sign-in link. Check the address and account service, then try again."
         );
         return;
       }

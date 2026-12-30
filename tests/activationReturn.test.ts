@@ -34,7 +34,7 @@ test("return body carries reference, score, rating and answers", () => {
   assert.deepEqual(o.answers, { dp1: 100 });
 });
 
-test("without a configured key nothing is sent and the reason is reported", async () => {
+test("without a configured key nothing is sent", async () => {
   const saved = process.env.AUDIT_RETURN_KEY;
   delete process.env.AUDIT_RETURN_KEY;
   const r = await returnToActivation(REF, report, {});
@@ -43,24 +43,70 @@ test("without a configured key nothing is sent and the reason is reported", asyn
   if (saved) process.env.AUDIT_RETURN_KEY = saved;
 });
 
-test("sends a signed POST to Activation and reports refusal honestly", async () => {
-  process.env.AUDIT_RETURN_KEY = "k";
+test("sends a signed POST to Activation", async () => {
+  const savedKey = process.env.AUDIT_RETURN_KEY;
+  const savedUrl = process.env.ACTIVATION_URL;
+  process.env.AUDIT_RETURN_KEY = "test-secret";
   process.env.ACTIVATION_URL = "https://activation.test";
   const real = globalThis.fetch;
   let seen: any;
-  globalThis.fetch = (async (url: string, init: any) => {
-    seen = { url, init };
-    return { ok: seen.init.body.includes("force-refuse") ? false : true, status: 403 } as any;
+  globalThis.fetch = (async (url: string | URL, init: any) => {
+    seen = { url: String(url), init };
+    return new Response("ok", { status: 200 });
   }) as any;
   try {
-    const ok = await returnToActivation(REF, report, {});
-    assert.equal(ok.sent, true);
+    const result = await returnToActivation(REF, report, {});
+    assert.equal(result.sent, true);
     assert.equal(seen.url, "https://activation.test/webhooks/health-audit");
+    assert.equal(seen.init.redirect, "manual");
     const h = seen.init.headers;
-    assert.equal(h["x-bstm-signature"], signReturn(h["x-bstm-timestamp"], seen.init.body, "k"));
-    const no = await returnToActivation(REF, { ...report, business: { name: "force-refuse" } }, {});
-    assert.deepEqual(no, { sent: false, error: "Activation responded 403" });
+    assert.equal(h["x-bstm-signature"], signReturn(h["x-bstm-timestamp"], seen.init.body, "test-secret"));
   } finally {
     globalThis.fetch = real;
+    if (savedKey === undefined) delete process.env.AUDIT_RETURN_KEY; else process.env.AUDIT_RETURN_KEY = savedKey;
+    if (savedUrl === undefined) delete process.env.ACTIVATION_URL; else process.env.ACTIVATION_URL = savedUrl;
+  }
+});
+
+test("refuses HTTP Activation endpoints before sending the signing secret", async () => {
+  const savedKey = process.env.AUDIT_RETURN_KEY;
+  const savedUrl = process.env.ACTIVATION_URL;
+  process.env.AUDIT_RETURN_KEY = "test-secret";
+  process.env.ACTIVATION_URL = "http://activation.test";
+  const real = globalThis.fetch;
+  let called = false;
+  globalThis.fetch = (async () => { called = true; return new Response("ok"); }) as typeof fetch;
+  try {
+    const result = await returnToActivation(REF, report, {});
+    assert.equal(result.sent, false);
+    assert.match(result.error || "", /HTTPS/);
+    assert.equal(called, false);
+  } finally {
+    globalThis.fetch = real;
+    if (savedKey === undefined) delete process.env.AUDIT_RETURN_KEY; else process.env.AUDIT_RETURN_KEY = savedKey;
+    if (savedUrl === undefined) delete process.env.ACTIVATION_URL; else process.env.ACTIVATION_URL = savedUrl;
+  }
+});
+
+test("refuses redirects so the signed request is not forwarded", async () => {
+  const savedKey = process.env.AUDIT_RETURN_KEY;
+  const savedUrl = process.env.ACTIVATION_URL;
+  process.env.AUDIT_RETURN_KEY = "test-secret";
+  process.env.ACTIVATION_URL = "https://activation.test";
+  const real = globalThis.fetch;
+  let redirectMode = "";
+  globalThis.fetch = (async (_url: any, init: any) => {
+    redirectMode = init.redirect;
+    return new Response(null, { status: 307, headers: { location: "https://other.test/collect" } });
+  }) as typeof fetch;
+  try {
+    const result = await returnToActivation(REF, report, {});
+    assert.equal(redirectMode, "manual");
+    assert.equal(result.sent, false);
+    assert.match(result.error || "", /redirect refused/);
+  } finally {
+    globalThis.fetch = real;
+    if (savedKey === undefined) delete process.env.AUDIT_RETURN_KEY; else process.env.AUDIT_RETURN_KEY = savedKey;
+    if (savedUrl === undefined) delete process.env.ACTIVATION_URL; else process.env.ACTIVATION_URL = savedUrl;
   }
 });

@@ -20,6 +20,11 @@ function json(data: Record<string, unknown>, status = 200) {
 }
 
 export async function POST(req: NextRequest) {
+  const contentType = req.headers.get("content-type") || "";
+  if (!/^application\/json(?:\s*;|\s*$)/i.test(contentType)) {
+    return json({ error: "Content-Type must be application/json" }, 415);
+  }
+
   const declaredLength = Number(req.headers.get("content-length") || 0);
   if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) {
     return json({ error: "Request body is too large" }, 413);
@@ -36,6 +41,17 @@ export async function POST(req: NextRequest) {
     return json({ error: "Invalid JSON" }, 400);
   }
 
+  if (body?.operation !== undefined && body.operation !== "retry-activation") {
+    return json({ error: "Unsupported operation" }, 400);
+  }
+  if (body?.exportToElos !== undefined && typeof body.exportToElos !== "boolean") {
+    return json({ error: "exportToElos must be a boolean" }, 400);
+  }
+  const ref = body?.ref == null ? null : cleanRef(body.ref);
+  if (body?.ref != null && !ref) {
+    return json({ error: "Invalid Activation reference" }, 400);
+  }
+
   const categories = loadQuestions();
   const check = validateAuditPayload(body, categories);
   if (!check.ok) return json({ error: check.error || "Invalid audit payload" }, 400);
@@ -43,7 +59,6 @@ export async function POST(req: NextRequest) {
   const scores = calculateScores(body.answers, categories);
   const diagnosis = generateDiagnosis(scores);
   const report = buildReport(body.business, scores, diagnosis);
-  const ref = cleanRef(body.ref);
 
   // A retry only repeats the Activation hand-off. It must not create another
   // report row or send a second ELOS export for the same completed assessment.
@@ -82,7 +97,6 @@ export async function POST(req: NextRequest) {
     console.error("[submit-audit] ELOS export failed:", elos.error);
   }
 
-  // Use the same complete configuration gate as account persistence and middleware.
   if (areAccountsEnabled() && reportId) {
     try {
       const supabase = await createClient();
