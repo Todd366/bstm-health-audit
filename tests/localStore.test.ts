@@ -100,3 +100,39 @@ test("corrupt history JSON degrades to an empty list", () => {
     assert.deepEqual(getHistory(), []);
   } finally { env.restore(); }
 });
+
+import { clearAuditDraft, getAuditDraft, saveAuditDraft } from "../lib/localStore";
+
+test("audit drafts survive reload and can be cleared independently", () => {
+  const env = installStorage();
+  try {
+    assert.equal(saveAuditDraft({
+      step: 3,
+      business: { name: "Draft Co", industry: "Services", location: "Palapye" },
+      answers: { q1: 20, q2: 80 },
+    }), true);
+    const draft = getAuditDraft();
+    assert.equal(draft?.step, 3);
+    assert.equal(draft?.business?.name, "Draft Co");
+    assert.deepEqual(draft?.answers, { q1: 20, q2: 80 });
+    clearAuditDraft();
+    assert.equal(getAuditDraft(), null);
+  } finally { env.restore(); }
+});
+
+test("audit draft reader rejects invalid structure and unsafe answer values", () => {
+  const env = installStorage();
+  try {
+    env.values.set("bstm_audit_draft", JSON.stringify({
+      step: 2,
+      business: { name: "Draft", industry: "Retail", location: "Town" },
+      answers: { good: 50, bad: Infinity, text: "100", negative: -1 },
+      savedAt: "not-a-date",
+    }));
+    const draft = getAuditDraft();
+    assert.deepEqual(draft?.answers, { good: 50 });
+    assert.equal(draft?.savedAt, new Date(0).toISOString());
+    env.values.set("bstm_audit_draft", JSON.stringify({ step: -1, answers: {} }));
+    assert.equal(getAuditDraft(), null);
+  } finally { env.restore(); }
+});
