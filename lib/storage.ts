@@ -25,15 +25,15 @@ export async function saveReport(
 export async function markElosStatus(
   supabase: SupabaseClient,
   reportId: string,
-  sent: boolean,
+  status: "sent" | "failed" | "skipped",
   error?: string
 ) {
-  const { error: e } = await supabase
+  const { error: updateError } = await supabase
     .from("audit_reports")
     .update({
-      elos_status: sent ? "sent" : "failed",
-      elos_error: sent ? null : (error ?? "unknown").slice(0, 300),
+      elos_status: status,
+      elos_error: status === "failed" ? (error ?? "unknown").slice(0, 300) : null,
     })
     .eq("id", reportId);
-  if (e) console.error("[storage] markElosStatus failed:", e.message);
+  if (updateError) console.error("[storage] markElosStatus failed:", updateError.message);
 }
