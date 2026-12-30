@@ -6,6 +6,7 @@ const links = [
   { href: "/history", label: "History" },
   { href: "/profile", label: "Profile" },
   { href: "/settings", label: "Settings" },
+  { href: "/data-handling", label: "Data handling" },
 ];
 
 export default function PageNav({ active }: { active: string }) {

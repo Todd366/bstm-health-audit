@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import PageNav from "@/components/PageNav";
 import { getSettings, saveSettings, clearHistory, getHistory, LocalSettings } from "@/lib/localStore";
 
@@ -16,14 +17,14 @@ export default function SettingsPage() {
   function toggle(key: keyof LocalSettings) {
     const next = { ...s, [key]: !s[key] };
     setS(next);
-    setMsg(saveSettings(next) ? "Saved." : "Could not save. Browser storage may be blocked.");
+    setMsg(saveSettings(next) ? "Saved on this device." : "Could not save. Browser storage may be blocked.");
   }
 
   function wipe() {
     if (!window.confirm("Delete all saved audits on this device?")) return;
     clearHistory();
     setCount(0);
-    setMsg("History cleared.");
+    setMsg("Local history cleared.");
   }
 
   const row = (key: keyof LocalSettings, title: string, desc: string) => (
@@ -46,8 +47,8 @@ export default function SettingsPage() {
       <PageNav active="/settings" />
       <h1 className="text-2xl font-bold mb-6">Settings</h1>
       <div className="space-y-3 mb-8">
-        {row("autoExportElos", "Send results to ELOS", "Shares each completed audit with the BSTM ecosystem.")}
-        {row("saveHistory", "Save audit history on this device", "Keeps your last 50 audits in this browser.")}
+        {row("autoExportElos", "Send results to ELOS", "When enabled, the server attempts a separate ELOS export. Delivery requires the server-side ELOS endpoint and ingest secret to be configured; this setting is stored on this device.")}
+        {row("saveHistory", "Save audit history on this device", "Keeps up to 50 completed audit summaries in this browser. This is separate from account reports.")}
       </div>
       <div className="card rounded-2xl p-4 flex items-center justify-between">
         <div>
@@ -58,7 +59,13 @@ export default function SettingsPage() {
           Delete all
         </button>
       </div>
-      {msg && <p className="text-sm text-emerald-400 mt-4">{msg}</p>}
+      <p className="mt-6 text-xs leading-relaxed text-gray-500">
+        These controls affect this browser only. They do not delete reports already stored in a signed-in account or data already delivered to ELOS or Activation.
+      </p>
+      <p className="mt-4 text-xs text-gray-500">
+        <Link href="/data-handling" className="text-emerald-300 hover:text-emerald-200">How assessment data is handled</Link>
+      </p>
+      {msg && <p role="status" className="text-sm text-emerald-400 mt-4">{msg}</p>}
     </main>
   );
 }

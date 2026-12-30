@@ -1,33 +1,57 @@
 # BSTM Business Health Audit System
 
 Independent business diagnostic platform.
+
 SCAN → SCORE → REPORT → EXPORT
 
-Run locally:
-  npm install
-  npm run dev
+## Run locally
+
+```bash
+npm install
+npm run dev
+```
 
 ## Returning results to BSTM Activation (v1.1.0)
-Open `/audit?ref=<request id>` (the link BSTM Activation gives a business). After the audit the server signs the
-result (HMAC-SHA256 of `timestamp.body`, headers `x-bstm-timestamp` and `x-bstm-signature`) and posts it to
-`$ACTIVATION_URL/webhooks/health-audit`. Set `AUDIT_RETURN_KEY` to the same value as `BSTM_AUDIT_RETURN_KEY` in
-the Activation project. If the return fails the person sees "Try sending again". Without `ref` nothing changes.
-See `.env.example`. Tests: `npm test`.
+
+Open `/audit?ref=<request id>` using the request link provided by BSTM Activation. After the assessment, the server signs the result (HMAC-SHA256 of `timestamp.body`, headers `x-bstm-timestamp` and `x-bstm-signature`) and posts it to `$ACTIVATION_URL/webhooks/health-audit`.
+
+Set `AUDIT_RETURN_KEY` to the same secret as `BSTM_AUDIT_RETURN_KEY` in the Activation project. Keep it server-side and never expose it through a `NEXT_PUBLIC_*` variable. If the return fails, the person can retry from the result screen. Without a valid reference, no Activation hand-off is attempted.
 
 ## Runtime configuration
 
-The public assessment flow works without account sign-in. Account-backed report history is optional and must only be enabled after configuring both Supabase values:
+The public assessment flow works without account sign-in. Account-backed report history is optional and is enabled only when all three conditions are true:
 
-- `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-- `AUTH_ENABLED=true`
+- `NEXT_PUBLIC_SUPABASE_URL` is configured.
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY` is configured.
+- `AUTH_ENABLED=true`.
 
-Keep `AUTH_ENABLED=false` when those Supabase values are not configured. The dashboard and account routes require a working Supabase project; local profile, settings, and history use browser storage.
+Keep `AUTH_ENABLED=false` until the correct Supabase project has the required schema and row-level security policies. Apply `supabase/migrations/001_audit_schema.sql` and then `supabase/migrations/002_elos_skipped_status.sql` only to the confirmed project. The second migration adds a distinct `skipped` ELOS status so a user-disabled export is not recorded as a delivery failure. The dashboard and account report routes require a working Supabase project; local profile, settings, draft, and history use browser storage.
 
-ELOS export accepts `ELOS_ENDPOINT` or the existing deployment alias `ELOS_API_URL`. Both should contain the complete audit-ingestion endpoint URL. `ELOS_INGEST_KEY` is optional when the receiving endpoint does not require an ingest key.
+## ELOS export
 
-Never commit real environment values. Configure secrets in the deployment provider and keep the names synchronized with this file.
+ELOS export is attempted when the user has enabled it in local settings. The server requires:
+
+- `ELOS_INGEST_KEY`: a server-only secret of at least 32 characters.
+- An endpoint configured by `ELOS_ENDPOINT` or `ELOS_API_URL`; if neither is set, the existing ELOS endpoint fallback is used.
+
+The secret is sent only in the server-to-server `x-elos-api-key` header. The key is mandatory in the current producer implementation; a missing or short key means no network request is made and the export is reported as incomplete. A configured endpoint and key do not, by themselves, prove that the receiving service is deployed or accepting requests.
+
+The Activation hand-off and ELOS export are separate integrations with separate secrets and destinations. A successful audit response does not mean either integration succeeded; the response reports each outcome separately.
+
+## Data location
+
+- Local profile, preferences, in-progress draft, and local history are stored in this browser's local storage on this device.
+- When account features are enabled and the user is signed in, completed reports are stored in the configured Supabase project's `audit_reports` table, including business details, scores, diagnosis, and answers.
+- ELOS receives the business profile, scores, diagnosis, and timestamp. The Activation hand-off receives the reference, business profile, scores, diagnosis, and assessment answers.
+
+The repository does not define a production retention period or a verified privacy contact. Those details must be established from the actual deployment, database operations, and business contact arrangements before publishing a legal privacy policy.
 
 ## Verification
 
-The GitHub Actions workflow at `.github/workflows/ci.yml` runs the existing test suite, TypeScript validation, and a production build for pushes to the main and `health-audit/**` branches and for pull requests into main.
+```bash
+npm test
+npx tsc --noEmit
+npm run build
+```
+
+GitHub Actions runs the test suite, TypeScript validation, and production build for pushes and pull requests into `main`.

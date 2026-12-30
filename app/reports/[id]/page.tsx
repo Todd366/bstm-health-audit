@@ -14,7 +14,7 @@ type StoredReport = {
   category_scores: Record<string, number>;
   diagnosis: { strengths?: string[]; weaknesses?: string[] };
   answers: Record<string, number>;
-  elos_status: "pending" | "sent" | "failed";
+  elos_status: "pending" | "sent" | "failed" | "skipped";
   elos_error: string | null;
   created_at: string;
 };
@@ -75,6 +75,7 @@ export default async function ReportDetailPage({ params }: { params: Promise<{ i
           <div className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
             <p className="text-xs text-gray-400">ELOS delivery</p>
             <p className="mt-1 font-semibold capitalize">{report.elos_status || "pending"}</p>
+            {report.elos_status === "skipped" && <p className="mt-1 max-w-40 text-xs text-gray-400">Export was turned off for this assessment.</p>}
           </div>
         </header>
 

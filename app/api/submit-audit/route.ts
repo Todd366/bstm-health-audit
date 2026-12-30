@@ -21,7 +21,7 @@ function json(data: Record<string, unknown>, status = 200) {
 
 export async function POST(req: NextRequest) {
   const declaredLength = Number(req.headers.get("content-length") || 0);
-  if (declaredLength > MAX_BODY_BYTES) {
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) {
     return json({ error: "Request body is too large" }, 413);
   }
 
@@ -78,14 +78,15 @@ export async function POST(req: NextRequest) {
 
   const elosSkipped = body.exportToElos === false;
   const elos = elosSkipped ? { sent: false, error: undefined } : await exportToELOS(report);
-  if (!elos.sent && body.exportToElos !== false) {
+  if (!elos.sent && !elosSkipped) {
     console.error("[submit-audit] ELOS export failed:", elos.error);
   }
 
-  if (process.env.AUTH_ENABLED === "true" && reportId) {
+  // Use the same complete configuration gate as account persistence and middleware.
+  if (areAccountsEnabled() && reportId) {
     try {
       const supabase = await createClient();
-      await markElosStatus(supabase, reportId, elos.sent, elos.error);
+      await markElosStatus(supabase, reportId, elosSkipped ? "skipped" : elos.sent ? "sent" : "failed", elos.error);
     } catch (err) {
       console.error("[submit-audit] could not update ELOS status:", err);
     }
