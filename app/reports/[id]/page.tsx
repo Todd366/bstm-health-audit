@@ -4,6 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { areAccountsEnabled } from "@/lib/supabase/config";
 import { ratingLabel } from "@/lib/scoring";
 import { loadQuestions } from "@/lib/questions";
+import { isValidReportId } from "@/lib/reportId";
+import DeleteReportButton from "@/components/DeleteReportButton";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +31,7 @@ export default async function ReportDetailPage({ params }: { params: Promise<{ i
   if (!areAccountsEnabled()) redirect("/login?error=accounts-disabled");
 
   const { id } = await params;
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+  if (!isValidReportId(id)) {
     notFound();
   }
 
@@ -150,6 +152,8 @@ export default async function ReportDetailPage({ params }: { params: Promise<{ i
         <p className="mt-6 text-xs leading-relaxed text-gray-500">
           This report reflects information supplied in the business self-assessment. It is not an independent financial, legal, statutory or technical audit.
         </p>
+
+        <DeleteReportButton reportId={report.id} />
       </div>
     </main>
   );
