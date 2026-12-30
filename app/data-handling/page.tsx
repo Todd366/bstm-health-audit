@@ -48,7 +48,7 @@ export default function DataHandlingPage() {
         <section className="mt-6 rounded-2xl border border-amber-400/20 bg-amber-400/[0.04] p-5">
           <h2 className="mb-2 font-semibold text-amber-200">Details not yet established here</h2>
           <p className="text-sm leading-relaxed text-gray-300">
-            This repository does not establish the production data-retention period, the full operational access arrangements, or a verified privacy contact. Account reports are not deleted by the local-history controls. Those matters must be confirmed with the actual deployment and database operator before a formal privacy policy is published.
+            This repository does not establish the production data-retention period, the full operational access arrangements, or a verified privacy contact. You can delete an individual signed-in account report from its detail page when account features are enabled; this removes only the Supabase account copy, not local history or copies already delivered to ELOS or Activation. Those matters must be confirmed with the actual deployment and database operator before a formal privacy policy is published.
           </p>
         </section>
 
