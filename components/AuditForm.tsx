@@ -24,6 +24,7 @@ export default function AuditForm() {
   const [ref, setRef] = useState<string | null>(null);
   const [returned, setReturned] = useState<"none" | "sending" | "sent" | "fail">("none");
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [persistenceStatus, setPersistenceStatus] = useState<"unknown" | "saved" | "not-signed-in" | "accounts-disabled" | "failed">("unknown");
   const [draftLoaded, setDraftLoaded] = useState(false);
   const [draftRestored, setDraftRestored] = useState(false);
 
@@ -105,6 +106,7 @@ export default function AuditForm() {
       }
 
       setSubmitStatus("ok");
+      setPersistenceStatus(data?.persistenceStatus || (data?.saved ? "saved" : "unknown"));
       setSubmitError(data?.persistenceError || data?.elosError || null);
       if (ref) {
         setReturned(data?.activation?.sent ? "sent" : "fail");
@@ -116,7 +118,10 @@ export default function AuditForm() {
       const message = err instanceof Error ? err.message : "An unexpected submission error occurred.";
       setSubmitError(message);
       if (isActivationRetry) setReturned("fail");
-      else setSubmitStatus("fail");
+      else {
+        setSubmitStatus("fail");
+        setPersistenceStatus("unknown");
+      }
       if (ref) setReturned("fail");
     }
   }
@@ -189,11 +194,25 @@ export default function AuditForm() {
               )}
             </div>
           )}
-          {!ref && submitStatus !== "idle" && (
+          {submitStatus !== "idle" && (
             <div className="card rounded-2xl p-4 mb-6 text-sm no-print" role="status" aria-live="polite">
               {submitStatus === "sending" && "Processing your assessment…"}
-              {submitStatus === "ok" && "Your assessment has been processed."}
-              {submitStatus === "fail" && "Your report is available on this page, but the server submission did not complete."}
+              {submitStatus === "fail" && "Your report is available on this page, but the server did not confirm processing."}
+              {submitStatus === "ok" && persistenceStatus === "saved" && (
+                <p className="text-emerald-300">Your report was saved to your BSTM account. You can reopen it from your dashboard.</p>
+              )}
+              {submitStatus === "ok" && persistenceStatus === "not-signed-in" && (
+                <p>Your assessment was processed, but it was not saved to an account because you were not signed in. This report remains available on this page.</p>
+              )}
+              {submitStatus === "ok" && persistenceStatus === "accounts-disabled" && (
+                <p>Your assessment was processed. Account saving is not enabled on this service, so this report was not saved to an account.</p>
+              )}
+              {submitStatus === "ok" && persistenceStatus === "failed" && (
+                <p className="text-amber-300">Your assessment was processed, but saving it to your account failed. This report remains available on this page; it is not in your account history.</p>
+              )}
+              {submitStatus === "ok" && persistenceStatus === "unknown" && (
+                <p className="text-amber-300">Your assessment was processed, but the account-saving outcome could not be confirmed.</p>
+              )}
               {submitError && <p className="text-amber-300 mt-2">{submitError}</p>}
             </div>
           )}
