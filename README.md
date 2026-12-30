@@ -32,9 +32,9 @@ Keep `AUTH_ENABLED=false` until the correct Supabase project has the required sc
 ELOS export is attempted when the user has enabled it in local settings. The server requires:
 
 - `ELOS_INGEST_KEY`: a server-only secret of at least 32 characters.
-- An endpoint configured by `ELOS_ENDPOINT` or `ELOS_API_URL`; if neither is set, the existing ELOS endpoint fallback is used.
+- An endpoint configured by the server-only `ELOS_ENDPOINT` or `ELOS_API_URL`; if neither is set, the server-owned ELOS endpoint fallback is used. `NEXT_PUBLIC_ELOS_ENDPOINT` is intentionally not used because it is public configuration.
 
-The secret is sent only in the server-to-server `x-elos-api-key` header. The key is mandatory in the current producer implementation; a missing or short key means no network request is made and the export is reported as incomplete. A configured endpoint and key do not, by themselves, prove that the receiving service is deployed or accepting requests.
+Both outbound integration destinations must use HTTPS. Redirects are refused so a shared secret is never forwarded to a redirect destination. The secret is sent only in the server-to-server `x-elos-api-key` header. The key is mandatory in the current producer implementation; a missing or short key means no network request is made and the export is reported as incomplete. A configured endpoint and key do not, by themselves, prove that the receiving service is deployed or accepting requests.
 
 The Activation hand-off and ELOS export are separate integrations with separate secrets and destinations. A successful audit response does not mean either integration succeeded; the response reports each outcome separately.
 
