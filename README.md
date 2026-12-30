@@ -42,7 +42,7 @@ The Activation hand-off and ELOS export are separate integrations with separate 
 
 - Local profile, preferences, and in-progress draft are stored in this browser's local storage on this device.
 - When local history saving is enabled, the 50 most recent completed assessments are stored on this device, including business details, scores, diagnosis, and the selected answer values. Older records created before answer retention was added remain viewable as summaries without detailed responses.
-- When account features are enabled and the user is signed in, completed reports are stored in the configured Supabase project's `audit_reports` table, including business details, scores, diagnosis, and answers.
+- When account features are enabled and the user is signed in, completed reports are stored in the configured Supabase project's `audit_reports` table, including business details, scores, diagnosis, and answers. A user can delete an individual account report from its detail page; this does not delete local history or data already delivered to ELOS or Activation.
 - ELOS receives the business profile, scores, diagnosis, and timestamp. The current ELOS read API also exposes observations for the `business-health-audit` source without an API key, so these fields should be treated as potentially publicly retrievable. Individual question answers are not included in the ELOS payload. The Activation hand-off receives the reference, business profile, scores, diagnosis, and assessment answers.
 
 The repository does not define a production retention period or a verified privacy contact. Those details must be established from the actual deployment, database operations, and business contact arrangements before publishing a legal privacy policy.
