@@ -87,7 +87,7 @@ export function saveProfile(p: LocalProfile): boolean {
 export function getSettings(): LocalSettings {
   const s = readJSON(KEY_SETTINGS) || {};
   return {
-    autoExportElos: typeof s.autoExportElos === "boolean" ? s.autoExportElos : true,
+    autoExportElos: typeof s.autoExportElos === "boolean" ? s.autoExportElos : false,
     saveHistory: typeof s.saveHistory === "boolean" ? s.saveHistory : true,
   };
 }

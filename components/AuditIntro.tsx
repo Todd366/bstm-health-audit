@@ -10,6 +10,9 @@ export default function AuditIntro({ onStart }: { onStart: () => void }) {
         Finance, Operations, Technology, Customer Experience, and Growth. At the
         end you'll get a health score, a clear diagnosis, and recommended next steps.
       </p>
+      <p className="text-xs text-gray-500 mb-6">
+        Sending results to ELOS is optional and controlled from Settings on this device.
+      </p>
       <button
         onClick={onStart}
         className="btn-primary w-full py-3 rounded-xl font-semibold text-white"

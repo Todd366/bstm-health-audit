@@ -11,7 +11,7 @@ const sections = [
   },
   {
     title: "Shared with ELOS",
-    body: "When the ELOS setting is enabled, the server attempts to send the business profile, scores, diagnosis, and timestamp to the configured ELOS endpoint. The server-side ELOS_INGEST_KEY is required. The result screen reports whether the export succeeded; enabling the setting alone does not confirm delivery.",
+    body: "ELOS sharing is off by default on devices without a saved preference. When the user enables the ELOS setting, the server attempts to send the business profile, scores, diagnosis, and timestamp to the configured ELOS endpoint. The server-side ELOS_INGEST_KEY is required. The result screen reports whether the export succeeded; enabling the setting alone does not confirm delivery.",
   },
   {
     title: "ELOS data visibility",
