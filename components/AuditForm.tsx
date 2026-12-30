@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import AuditIntro from "./AuditIntro";
 import BusinessProfileForm, { BusinessData } from "./BusinessProfileForm";
 import CategorySection from "./CategorySection";
@@ -26,6 +26,8 @@ export default function AuditForm() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [persistenceStatus, setPersistenceStatus] = useState<"unknown" | "saved" | "not-signed-in" | "accounts-disabled" | "failed">("unknown");
   const [draftLoaded, setDraftLoaded] = useState(false);
+  const [localHistoryStatus, setLocalHistoryStatus] = useState<"saved" | "disabled" | "failed" | "not-attempted">("not-attempted");
+  const finishingRef = useRef(false);
   const [draftRestored, setDraftRestored] = useState(false);
 
   useEffect(() => {
@@ -58,6 +60,8 @@ export default function AuditForm() {
   const currentCategory = step >= 2 && step <= categories.length + 1 ? categories[step - 2] : null;
 
   async function finishAudit() {
+    if (finishingRef.current) return;
+    finishingRef.current = true;
     clearAuditDraft();
     setDraftRestored(false);
     const scores = calculateScores(answers, categories);
@@ -65,13 +69,16 @@ export default function AuditForm() {
     const finalReport = { business, scores, diagnosis, generatedAt: new Date().toISOString() };
     const settings = getSettings();
     if (settings.saveHistory) {
-      addHistory({
+      const saved = addHistory({
         business: (business || {}) as any,
         overall: scores.overall,
         categories: scores.categories,
         diagnosis,
         answers,
       });
+      setLocalHistoryStatus(saved ? "saved" : "failed");
+    } else {
+      setLocalHistoryStatus("disabled");
     }
     setReport(finalReport);
     setStep(categories.length + 2);
@@ -179,6 +186,14 @@ export default function AuditForm() {
       {report && step === categories.length + 2 && (
         <div>
           <ReportViewer report={report} />
+
+          {localHistoryStatus !== "not-attempted" && (
+            <p className="card mb-5 rounded-xl p-4 text-sm" role="status">
+              {localHistoryStatus === "saved" && <span className="text-emerald-300">A copy of this assessment, including its answers, was saved in this browser on this device.</span>}
+              {localHistoryStatus === "disabled" && <span className="text-gray-300">Local history saving is turned off. This report will not appear in this device's history.</span>}
+              {localHistoryStatus === "failed" && <span className="text-amber-300">The report is displayed here, but browser storage did not confirm that it was saved to local history. Print or save a PDF copy before leaving this page.</span>}
+            </p>
+          )}
 
           {ref && (
             <div className="card rounded-2xl p-4 mb-6 text-sm no-print" role="status" aria-live="polite">
