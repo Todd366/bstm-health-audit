@@ -24,6 +24,7 @@ const questionLookup = new Map(
 
 export default function HistoryPage() {
   const [items, setItems] = useState<HistoryEntry[] | null>(null);
+  const [message, setMessage] = useState("");
 
   useEffect(() => {
     setItems(getHistory());
@@ -31,8 +32,12 @@ export default function HistoryPage() {
 
   function remove(id: string) {
     if (!window.confirm("Delete this saved audit from this device? This cannot be undone.")) return;
-    deleteHistory(id);
+    if (!deleteHistory(id)) {
+      setMessage("Could not delete this audit from browser storage. It is still saved on this device.");
+      return;
+    }
     setItems(getHistory());
+    setMessage("Saved audit deleted from this device.");
   }
 
   return (
@@ -51,6 +56,8 @@ export default function HistoryPage() {
             Start a new audit <span className="ml-2" aria-hidden="true">→</span>
           </Link>
         </header>
+
+        {message && <p className="mb-4 text-sm text-gray-300" role="status">{message}</p>}
 
         {items === null ? (
           <div className="card rounded-2xl p-6 text-sm text-gray-400" role="status">Loading saved audits…</div>
