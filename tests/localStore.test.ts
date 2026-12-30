@@ -101,7 +101,6 @@ test("corrupt history JSON degrades to an empty list", () => {
   } finally { env.restore(); }
 });
 
-import { clearAuditDraft, getAuditDraft, saveAuditDraft } from "../lib/localStore";
 
 test("audit drafts survive reload and can be cleared independently", () => {
   const env = installStorage();
