@@ -2,7 +2,7 @@
 
 **Inspection date:** 30 December 2026  
 **Repository:** `Todd366/bstm-health-audit`  
-**Latest verified source commit at inspection:** `8bde25429cd7a3948307ff32ef3103475f670ac9`  
+**Latest verified source commit at inspection:** `36d4312124dbe6bc4aa480f0084f40e0eae50da3`  
 **Purpose:** distinguish merged source code from configured and tested production services.
 
 ## Source-code status
@@ -10,6 +10,8 @@
 - Assessment scoring, diagnosis, and report generation remain in the Health Audit application.
 - Account report storage is optional and gated by complete Supabase configuration.
 - Local history can retain the 50 most recent completed assessments, including selected answer values, scores, and diagnosis.
+- ELOS sharing defaults off; legacy unversioned settings are reset to off and require an explicit versioned opt-in.
+- Signed-in users can delete an individual account report; deletion is owner-scoped and does not remove copies already sent to ELOS or Activation.
 - ELOS export requires a server-only `ELOS_INGEST_KEY` of at least 32 characters.
 - Activation returns use an HMAC-SHA256 signature over the timestamp and exact request body.
 - Both authenticated outbound integrations require HTTPS and refuse redirects.
@@ -38,8 +40,9 @@ The Vercel environment-variable inventory was inspected without decrypting secre
 2. **Activation secret pairing is unverified.** Both corresponding variable names exist, but their values were not read or compared. A successful webhook exchange has not been observed in this inspection.
 3. **Account persistence is disabled by the visible inventory.** The Supabase URL, anon key, and `AUTH_ENABLED` were not listed for the Health Audit production project. The correct Supabase project has not been identified and migrations have not been applied.
 4. **Production deployment is behind source.** The latest inspected production deployment was built from commit `5607dfc0db4e4c39c555945b6c60fa15dc4c14db`, not the latest merged source commit. The latest merged changes have not been deployed.
-5. **ELOS observation visibility is public in the current receiver.** Its unauthenticated `/api/read/list-observations` route returns records from the `business-health-audit` source, including the business profile, score, category scores, diagnosis, and timestamp. Individual question answers are not in the producer payload. Treat these ELOS fields as potentially publicly retrievable until receiver access controls are changed and verified.
-6. **No formal privacy policy is established.** The repository does not establish the production retention period, operational access arrangements, or a verified privacy contact.
+5. **ELOS sharing is opt-in in the current source.** The previous default-on preference is not treated as explicit consent; legacy settings are reset to off until the user enables ELOS again.
+6. **ELOS observation visibility is public in the current receiver.** Its unauthenticated `/api/read/list-observations` route returns records from the `business-health-audit` source, including the business profile, score, category scores, diagnosis, and timestamp. Individual question answers are not in the producer payload. Treat these ELOS fields as potentially publicly retrievable until receiver access controls are changed and verified.
+7. **No formal privacy policy is established.** The repository does not establish the production retention period, operational access arrangements, or a verified privacy contact.
 
 ## Required controlled activation sequence
 
