@@ -25,6 +25,7 @@ export default function AuditForm() {
   const [returned, setReturned] = useState<"none" | "sending" | "sent" | "fail">("none");
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [persistenceStatus, setPersistenceStatus] = useState<"unknown" | "saved" | "not-signed-in" | "accounts-disabled" | "failed">("unknown");
+  const [elosStatus, setElosStatus] = useState<"unknown" | "sent" | "failed" | "skipped">("unknown");
   const [draftLoaded, setDraftLoaded] = useState(false);
   const [localHistoryStatus, setLocalHistoryStatus] = useState<"saved" | "disabled" | "failed" | "not-attempted">("not-attempted");
   const finishingRef = useRef(false);
@@ -115,6 +116,7 @@ export default function AuditForm() {
 
       setSubmitStatus("ok");
       setPersistenceStatus(data?.persistenceStatus || (data?.saved ? "saved" : "unknown"));
+      setElosStatus(data?.elosSkipped === true ? "skipped" : data?.elosSent === true ? "sent" : "failed");
       setSubmitError(data?.persistenceError || data?.elosError || null);
       if (ref) {
         setReturned(data?.activation?.sent ? "sent" : "fail");
@@ -129,6 +131,7 @@ export default function AuditForm() {
       else {
         setSubmitStatus("fail");
         setPersistenceStatus("unknown");
+        setElosStatus("failed");
       }
       if (ref) setReturned("fail");
     }
@@ -236,7 +239,15 @@ export default function AuditForm() {
             <p className="text-amber-300 text-sm mb-4 no-print" role="status">{submitError}</p>
           )}
           <div className="no-print">
-            <BSTMRecommendations businessName={business?.name || ""} />
+            {elosStatus === "sent" ? (
+              <BSTMRecommendations businessName={business?.name || ""} />
+            ) : (
+              <div className="card rounded-2xl p-5 mb-6 text-sm" role="status" aria-live="polite">
+                {elosStatus === "unknown" && <p className="text-gray-400">ELOS delivery status is not confirmed. Previous recommendations are not shown.</p>}
+                {elosStatus === "skipped" && <p className="text-gray-400">ELOS sharing was turned off for this assessment. Recommendations from earlier assessments are not shown.</p>}
+                {elosStatus === "failed" && <p className="text-amber-200">ELOS did not confirm receipt of this assessment. Recommendations from earlier assessments are not shown.</p>}
+              </div>
+            )}
             <BSTMDiscoveryButton />
           </div>
           <button
