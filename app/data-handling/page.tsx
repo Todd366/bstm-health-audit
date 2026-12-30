@@ -1,0 +1,57 @@
+import PageNav from "@/components/PageNav";
+
+const sections = [
+  {
+    title: "Stored in this browser",
+    body: "The business profile, preferences, in-progress assessment draft, and optional local assessment history use this browser's local storage on this device. Browser storage can be cleared by the browser or device. Local history is limited to the 50 most recent completed summaries.",
+  },
+  {
+    title: "Stored in an account",
+    body: "When account features are enabled and you are signed in, the completed report is saved to the configured Supabase project. The saved report includes the business profile, overall and category scores, diagnosis, and assessment answers. Account saving is optional and its outcome is shown after submission.",
+  },
+  {
+    title: "Shared with ELOS",
+    body: "When the ELOS setting is enabled, the server attempts to send the business profile, scores, diagnosis, and timestamp to the configured ELOS endpoint. The server-side ELOS_INGEST_KEY is required. The result screen reports whether the export succeeded; enabling the setting alone does not confirm delivery.",
+  },
+  {
+    title: "Returned to BSTM Activation",
+    body: "When the assessment was opened with a valid Activation reference, the server attempts a separate signed hand-off. That payload includes the reference, business profile, scores, diagnosis, and assessment answers. This is separate from ELOS export and account saving.",
+  },
+];
+
+export default function DataHandlingPage() {
+  return (
+    <main className="min-h-screen px-4 py-6 sm:px-6 sm:py-8">
+      <div className="mx-auto max-w-3xl">
+        <PageNav active="/data-handling" />
+        <header className="mb-8">
+          <p className="mb-2 font-mono text-xs tracking-[0.2em] text-emerald-400">BSTM · TRANSPARENCY</p>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">How assessment data is handled</h1>
+          <p className="mt-3 text-sm leading-relaxed text-gray-400">
+            This page describes the data flows implemented in this application. It is an operational explanation, not a complete legal privacy policy.
+          </p>
+        </header>
+
+        <div className="space-y-4">
+          {sections.map((section) => (
+            <section key={section.title} className="card rounded-2xl p-5 sm:p-6">
+              <h2 className="mb-2 font-semibold">{section.title}</h2>
+              <p className="text-sm leading-relaxed text-gray-300">{section.body}</p>
+            </section>
+          ))}
+        </div>
+
+        <section className="mt-6 rounded-2xl border border-amber-400/20 bg-amber-400/[0.04] p-5">
+          <h2 className="mb-2 font-semibold text-amber-200">Details not yet established here</h2>
+          <p className="text-sm leading-relaxed text-gray-300">
+            This repository does not establish the production data-retention period, the full operational access arrangements, or a verified privacy contact. Account reports are not deleted by the local-history controls. Those matters must be confirmed with the actual deployment and database operator before a formal privacy policy is published.
+          </p>
+        </section>
+
+        <p className="mt-6 text-xs leading-relaxed text-gray-500">
+          Do not enter information you are not comfortable submitting through the selected assessment and integration flows.
+        </p>
+      </div>
+    </main>
+  );
+}
