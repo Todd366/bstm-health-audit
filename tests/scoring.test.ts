@@ -13,6 +13,26 @@ function answersWith(pick: (points: number[]) => number) {
   return a;
 }
 
+test("assessment content retains seven categories and fourteen unique questions", () => {
+  assert.equal(real.length, 7);
+  assert.equal(real.reduce((count, category) => count + category.questions.length, 0), 14);
+  const ids = real.flatMap((category) => category.questions.map((question) => question.id));
+  assert.equal(new Set(ids).size, ids.length);
+  for (const category of real) {
+    assert.ok(category.category.trim().length > 0);
+    assert.ok(category.questions.length > 0);
+    for (const question of category.questions) {
+      assert.ok(question.question.trim().length > 0);
+      assert.ok(question.answers.length >= 2);
+      assert.equal(new Set(question.answers.map((answer) => answer.value)).size, question.answers.length);
+      for (const answer of question.answers) {
+        assert.ok(answer.label.trim().length > 0);
+        assert.ok(Number.isFinite(answer.points) && answer.points >= 0 && answer.points <= 100);
+      }
+    }
+  }
+});
+
 test("best answers everywhere score 100 overall and per category", () => {
   const s = calculateScores(answersWith((p) => Math.max(...p)), real);
   assert.equal(s.overall, 100);
