@@ -16,8 +16,12 @@ export default function SettingsPage() {
 
   function toggle(key: keyof LocalSettings) {
     const next = { ...s, [key]: !s[key] };
-    setS(next);
-    setMsg(saveSettings(next) ? "Saved on this device." : "Could not save. Browser storage may be blocked.");
+    if (saveSettings(next)) {
+      setS(next);
+      setMsg("Saved on this device.");
+    } else {
+      setMsg("Could not save. Your previous setting remains active; browser storage may be blocked.");
+    }
   }
 
   function wipe() {
