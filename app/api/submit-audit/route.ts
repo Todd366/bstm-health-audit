@@ -7,6 +7,7 @@ import { validateAuditPayload } from "@/lib/validation";
 import { loadQuestions } from "@/lib/questions";
 import { saveReport, markElosStatus } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
+import { areAccountsEnabled } from "@/lib/supabase/config";
 import { cleanRef, returnToActivation } from "@/lib/activationReturn";
 
 export const dynamic = "force-dynamic";
@@ -58,7 +59,7 @@ export async function POST(req: NextRequest) {
   let reportId: string | null = null;
   let persistenceError: string | null = null;
   let persistenceStatus: "saved" | "not-signed-in" | "accounts-disabled" | "failed" = "accounts-disabled";
-  if (process.env.AUTH_ENABLED === "true") {
+  if (areAccountsEnabled()) {
     persistenceStatus = "not-signed-in";
     try {
       const supabase = await createClient();
