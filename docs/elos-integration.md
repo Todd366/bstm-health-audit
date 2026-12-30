@@ -14,6 +14,10 @@ Supported endpoint environment variables, in precedence order:
 
 The producer requires a server-only `ELOS_INGEST_KEY` of at least 32 characters. The selected destination must use HTTPS, and the producer refuses redirects. `NEXT_PUBLIC_ELOS_ENDPOINT` is not used because it is public configuration and must not determine where a server-side secret is sent. If it is missing or too short, the producer does not make the network request and reports the export as not completed. When configured, it sends the exact key in the `x-elos-api-key` header. Never expose this key through browser code or a `NEXT_PUBLIC_*` variable.
 
+## Read-side recommendation contract
+
+The Health Audit results page reads `GET /api/read/intelligence-report?businessId=<slug>`. The current ELOS receiver returns the stored recommendation record using the `recommendations` array; an older Health Audit client expected `recommendedDepartments`. The Health Audit client now accepts both shapes, validates the recommendation fields, and displays confidence or aggregate timeline only when the receiver actually supplies those values. For the current receiver response, the UI labels the longest individual recommendation estimate rather than inventing a full implementation estimate.
+
 ## Receiver
 
 The ELOS receiver on the current `master` branch implements fail-closed authentication in `api/_lib/auth.js`:
