@@ -47,8 +47,9 @@ export function validateAuditPayload(body: any, categories: CategoryBlock[]): Va
   );
 
   const answerEntries = Object.entries(answers);
-  if (answerEntries.length === 0) return { ok: false, error: "No answers provided" };
-  if (answerEntries.length > allowed.size) return { ok: false, error: "Too many answers provided" };
+  if (answerEntries.length !== allowed.size) {
+    return { ok: false, error: "Please answer every assessment question" };
+  }
 
   for (const [id, points] of answerEntries) {
     const validPoints = allowed.get(id);
