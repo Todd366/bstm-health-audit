@@ -39,24 +39,24 @@ export default async function DashboardPage() {
       </header>
 
       {error && (
-        <p className="mb-6 text-sm text-red-400">
-          Could not load reports: {error.message}. Check that the database migration has been applied.
+        <p className="mb-6 text-sm text-red-400" role="alert">
+          Saved reports could not be loaded. The account database may be unavailable or its schema may not be ready. Your reports have not been deleted.
         </p>
       )}
 
       <section className="grid grid-cols-3 gap-3 mb-8">
         <div className="rounded-2xl bg-white/5 border border-white/10 p-4">
           <div className="text-xs text-gray-400">Latest</div>
-          <div className="text-2xl font-bold">{latest ? Math.round(Number(latest.health_score)) : "–"}</div>
-          {latest && <div className="text-xs text-emerald-400">{ratingLabel(Number(latest.health_score))}</div>}
+          <div className="text-2xl font-bold">{error ? "–" : latest ? Math.round(Number(latest.health_score)) : "–"}</div>
+          {!error && latest && <div className="text-xs text-emerald-400">{ratingLabel(Number(latest.health_score))}</div>}
         </div>
         <div className="rounded-2xl bg-white/5 border border-white/10 p-4">
-          <div className="text-xs text-gray-400">Average</div>
-          <div className="text-2xl font-bold">{avg ?? "–"}</div>
+          <div className="text-xs text-gray-400">Average · latest 50</div>
+          <div className="text-2xl font-bold">{error ? "–" : avg ?? "–"}</div>
         </div>
         <div className="rounded-2xl bg-white/5 border border-white/10 p-4">
-          <div className="text-xs text-gray-400">Audits</div>
-          <div className="text-2xl font-bold">{list.length}</div>
+          <div className="text-xs text-gray-400">Reports · latest 50</div>
+          <div className="text-2xl font-bold">{error ? "–" : list.length}</div>
         </div>
       </section>
 
@@ -69,7 +69,7 @@ export default async function DashboardPage() {
 
       <p className="mb-3 text-xs text-gray-500">Showing up to the 50 most recent account reports.</p>
 
-      {list.length === 0 ? (
+      {error ? null : list.length === 0 ? (
         <p className="text-sm text-gray-400">No saved audits yet. Run an audit while signed in and it will appear here.</p>
       ) : (
         <ul className="space-y-2">
