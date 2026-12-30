@@ -14,6 +14,10 @@ const sections = [
     body: "When the ELOS setting is enabled, the server attempts to send the business profile, scores, diagnosis, and timestamp to the configured ELOS endpoint. The server-side ELOS_INGEST_KEY is required. The result screen reports whether the export succeeded; enabling the setting alone does not confirm delivery.",
   },
   {
+    title: "ELOS data visibility",
+    body: "The current ELOS read API includes an unauthenticated observations endpoint that lists records from the business-health-audit source. That endpoint can return the business profile, health score, category scores, diagnosis, and timestamp sent by this application. Treat information sent to ELOS as potentially publicly retrievable until ELOS access controls are changed and verified. The Health Audit does not send the individual question answers to ELOS.",
+  },
+  {
     title: "Returned to BSTM Activation",
     body: "When the assessment was opened with a valid Activation reference, the server attempts a separate signed hand-off. That payload includes the reference, business profile, scores, diagnosis, and assessment answers. This is separate from ELOS export and account saving.",
   },
