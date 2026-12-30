@@ -72,15 +72,18 @@ export default async function DashboardPage() {
       ) : (
         <ul className="space-y-2">
           {list.map((r) => (
-            <li key={r.id} className="rounded-xl bg-white/5 border border-white/10 p-4 flex items-center justify-between">
-              <div>
-                <div className="font-medium">{r.business?.name || "Unnamed business"}</div>
-                <div className="text-xs text-gray-400">{new Date(r.created_at).toLocaleString()}</div>
-              </div>
-              <div className="text-right">
-                <div className="text-xl font-bold">{Math.round(Number(r.health_score))}</div>
-                <div className="text-xs text-gray-400">ELOS: {r.elos_status}</div>
-              </div>
+            <li key={r.id}>
+              <Link href={`/reports/${r.id}`} className="rounded-xl bg-white/5 border border-white/10 p-4 flex items-center justify-between gap-4 transition-colors hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
+                <div className="min-w-0">
+                  <div className="font-medium truncate">{r.business?.name || "Unnamed business"}</div>
+                  <div className="text-xs text-gray-400">{new Date(r.created_at).toLocaleString()}</div>
+                </div>
+                <div className="shrink-0 text-right">
+                  <div className="text-xl font-bold">{Math.round(Number(r.health_score))}</div>
+                  <div className="text-xs text-gray-400">ELOS: {r.elos_status}</div>
+                  <div className="mt-1 text-xs text-emerald-300">View report →</div>
+                </div>
+              </Link>
             </li>
           ))}
         </ul>
