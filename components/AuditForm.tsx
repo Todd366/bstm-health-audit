@@ -35,7 +35,14 @@ export default function AuditForm() {
     if (draft) {
       setStep(Math.min(draft.step, categories.length + 1));
       setBusiness(draft.business);
-      setAnswers(draft.answers);
+      const validAnswers: Record<string, number> = {};
+      categories.forEach((category) => category.questions.forEach((question) => {
+        const value = draft.answers[question.id];
+        if (typeof value === "number" && question.answers.some((option) => option.points === value)) {
+          validAnswers[question.id] = value;
+        }
+      }));
+      setAnswers(validAnswers);
       setDraftRestored(true);
     }
     setDraftLoaded(true);
