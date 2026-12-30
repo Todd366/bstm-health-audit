@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { addHistory, clearHistory, deleteHistory, getHistory, getProfile, getSettings, saveProfile, saveSettings } from "../lib/localStore";
+import { addHistory, clearHistory, deleteHistory, getHistory, getProfile, getSettings, saveProfile, saveSettings, clearAuditDraft, getAuditDraft, saveAuditDraft } from "../lib/localStore";
 
 function installStorage() {
   const values = new Map<string, string>();
