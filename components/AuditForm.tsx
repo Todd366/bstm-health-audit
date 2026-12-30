@@ -4,10 +4,7 @@ import AuditIntro from "./AuditIntro";
 import BusinessProfileForm, { BusinessData } from "./BusinessProfileForm";
 import CategorySection from "./CategorySection";
 import ProgressBar from "./ProgressBar";
-import ScoreCard from "./ScoreCard";
-import CategoryScore from "./CategoryScore";
-import DiagnosisCard from "./DiagnosisCard";
-import ImprovementSuggestions from "./ImprovementSuggestions";
+import ReportViewer from "./ReportViewer";
 import BSTMRecommendations from "./BSTMRecommendations";
 import BSTMDiscoveryButton from "./BSTMDiscoveryButton";
 import DebugPanel from "./DebugPanel";
@@ -39,7 +36,7 @@ export default function AuditForm() {
   async function finishAudit() {
     const scores = calculateScores(answers, categories);
     const diagnosis = generateDiagnosis(scores);
-    const finalReport = { business, scores, diagnosis };
+    const finalReport = { business, scores, diagnosis, generatedAt: new Date().toISOString() };
     const settings = getSettings();
     if (settings.saveHistory) {
       addHistory({
@@ -128,20 +125,10 @@ export default function AuditForm() {
 
       {report && step === categories.length + 2 && (
         <div>
-          <ScoreCard score={report.scores.overall} />
-          <div className="card rounded-2xl p-6 mb-6">
-            <h3 className="font-bold mb-4">Category Breakdown</h3>
-            {Object.entries(report.scores.categories).map(([name, score]) => (
-              <CategoryScore key={name} name={name} score={score as number} />
-            ))}
-          </div>
-          <DiagnosisCard
-            strengths={report.diagnosis.strengths}
-            weaknesses={report.diagnosis.weaknesses}
-          />
-          <ImprovementSuggestions weaknesses={report.diagnosis.weaknesses} />
+          <ReportViewer report={report} />
+
           {ref && (
-            <div className="card rounded-2xl p-4 mb-6 text-sm" role="status">
+            <div className="card rounded-2xl p-4 mb-6 text-sm no-print" role="status" aria-live="polite">
               {returned === "sending" && "Sending your result to BSTM…"}
               {returned === "sent" && "Your result has been sent to BSTM. You can close this page and read it in your BSTM account."}
               {returned === "fail" && (
@@ -156,7 +143,7 @@ export default function AuditForm() {
             </div>
           )}
           {!ref && submitStatus !== "idle" && (
-            <div className="card rounded-2xl p-4 mb-6 text-sm" role="status" aria-live="polite">
+            <div className="card rounded-2xl p-4 mb-6 text-sm no-print" role="status" aria-live="polite">
               {submitStatus === "sending" && "Processing your assessment…"}
               {submitStatus === "ok" && "Your assessment has been processed."}
               {submitStatus === "fail" && "Your report is available on this page, but the server submission did not complete."}
@@ -164,10 +151,12 @@ export default function AuditForm() {
             </div>
           )}
           {ref && submitError && returned !== "fail" && (
-            <p className="text-amber-300 text-sm mb-4" role="status">{submitError}</p>
+            <p className="text-amber-300 text-sm mb-4 no-print" role="status">{submitError}</p>
           )}
-          <BSTMRecommendations businessName={business?.name || ""} />
-          <BSTMDiscoveryButton />
+          <div className="no-print">
+            <BSTMRecommendations businessName={business?.name || ""} />
+            <BSTMDiscoveryButton />
+          </div>
           <button
             onClick={() => window.print()}
             className="no-print w-full card rounded-xl py-3 mt-3 text-sm text-gray-300 hover:text-white"
