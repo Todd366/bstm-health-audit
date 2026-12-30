@@ -69,7 +69,7 @@ export default function SettingsPage() {
       <p className="mt-4 text-xs text-gray-500">
         <Link href="/data-handling" className="text-emerald-300 hover:text-emerald-200">How assessment data is handled</Link>
       </p>
-      {msg && <p role="status" className="text-sm text-emerald-400 mt-4">{msg}</p>}
+      {msg && <p role="status" className={`text-sm mt-4 ${msg.startsWith("Could not") ? "text-amber-300" : "text-emerald-400"}`}>{msg}</p>}
     </main>
   );
 }
