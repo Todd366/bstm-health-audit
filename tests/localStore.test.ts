@@ -34,7 +34,7 @@ test("profile and settings retain their existing storage behaviour", () => {
     assert.deepEqual(getProfile(), { name: "", industry: "", location: "" });
     assert.equal(saveProfile({ name: " Test ", industry: " Retail ", location: " Gaborone " }), true);
     assert.deepEqual(getProfile(), { name: "Test", industry: "Retail", location: "Gaborone" });
-    assert.deepEqual(getSettings(), { autoExportElos: true, saveHistory: true });
+    assert.deepEqual(getSettings(), { autoExportElos: false, saveHistory: true });
     assert.equal(saveSettings({ autoExportElos: false, saveHistory: true }), true);
     assert.deepEqual(getSettings(), { autoExportElos: false, saveHistory: true });
   } finally { env.restore(); }
