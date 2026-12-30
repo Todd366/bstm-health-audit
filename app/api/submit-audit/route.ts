@@ -57,15 +57,19 @@ export async function POST(req: NextRequest) {
 
   let reportId: string | null = null;
   let persistenceError: string | null = null;
+  let persistenceStatus: "saved" | "not-signed-in" | "accounts-disabled" | "failed" = "accounts-disabled";
   if (process.env.AUTH_ENABLED === "true") {
+    persistenceStatus = "not-signed-in";
     try {
       const supabase = await createClient();
       const { data: { user }, error } = await supabase.auth.getUser();
       if (error) throw error;
       if (user) {
         reportId = await saveReport(supabase, user.id, report, body.answers);
+        persistenceStatus = "saved";
       }
     } catch (err) {
+      persistenceStatus = "failed";
       persistenceError = "Report could not be saved to the account";
       console.error("[submit-audit] persistence failed:", err);
     }
@@ -94,6 +98,7 @@ export async function POST(req: NextRequest) {
   return json({
     report,
     saved: !!reportId,
+    persistenceStatus,
     persistenceError,
     elosSent: elos.sent,
     elosSkipped,
