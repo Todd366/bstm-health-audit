@@ -86,7 +86,7 @@ export async function POST(req: NextRequest) {
   if (areAccountsEnabled() && reportId) {
     try {
       const supabase = await createClient();
-      await markElosStatus(supabase, reportId, elos.sent, elos.error);
+      await markElosStatus(supabase, reportId, elosSkipped ? "skipped" : elos.sent ? "sent" : "failed", elos.error);
     } catch (err) {
       console.error("[submit-audit] could not update ELOS status:", err);
     }
