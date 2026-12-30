@@ -25,7 +25,7 @@ The public assessment flow works without account sign-in. Account-backed report 
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY` is configured.
 - `AUTH_ENABLED=true`.
 
-Keep `AUTH_ENABLED=false` until the correct Supabase project has the required schema and row-level security policies. Apply `supabase/migrations/001_audit_schema.sql` only to the confirmed project. The dashboard and account report routes require a working Supabase project; local profile, settings, draft, and history use browser storage.
+Keep `AUTH_ENABLED=false` until the correct Supabase project has the required schema and row-level security policies. Apply `supabase/migrations/001_audit_schema.sql` and then `supabase/migrations/002_elos_skipped_status.sql` only to the confirmed project. The second migration adds a distinct `skipped` ELOS status so a user-disabled export is not recorded as a delivery failure. The dashboard and account report routes require a working Supabase project; local profile, settings, draft, and history use browser storage.
 
 ## ELOS export
 
