@@ -111,6 +111,7 @@ test("history save reports storage quota or access failures", () => {
     const storage = (globalThis as any).window.localStorage;
     storage.setItem = () => { throw new Error("quota exceeded"); };
     assert.equal(addHistory(sample()), false);
+    assert.equal(saveSettings({ autoExportElos: false, saveHistory: false }), false);
   } finally { env.restore(); }
 });
 
