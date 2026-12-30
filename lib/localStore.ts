@@ -14,6 +14,7 @@ const KEY_PROFILE = "bstm_audit_profile";
 const KEY_SETTINGS = "bstm_audit_settings";
 const KEY_HISTORY = "bstm_audit_history";
 const MAX_HISTORY = 50;
+const SETTINGS_VERSION = 2;
 
 function readJSON(key: string): any {
   try {
@@ -87,13 +88,18 @@ export function saveProfile(p: LocalProfile): boolean {
 export function getSettings(): LocalSettings {
   const s = readJSON(KEY_SETTINGS) || {};
   return {
-    autoExportElos: typeof s.autoExportElos === "boolean" ? s.autoExportElos : false,
+    // Legacy settings were created while ELOS export defaulted to on.
+    // Require a versioned preference so legacy implicit defaults are not treated as consent.
+    autoExportElos: s.version === SETTINGS_VERSION && typeof s.autoExportElos === "boolean"
+      ? s.autoExportElos
+      : false,
     saveHistory: typeof s.saveHistory === "boolean" ? s.saveHistory : true,
   };
 }
 
 export function saveSettings(s: LocalSettings): boolean {
   return writeJSON(KEY_SETTINGS, {
+    version: SETTINGS_VERSION,
     autoExportElos: s.autoExportElos === true,
     saveHistory: s.saveHistory === true,
   });
