@@ -7,7 +7,15 @@ const features = [
   { number: "03", title: "Improve", description: "Use clear priorities to decide what to strengthen next." },
 ];
 
-const categories = ["Leadership", "Operations", "Finance", "Marketing", "Customers", "People", "Technology"];
+const categories = [
+  "Digital Presence",
+  "Marketing & Customer Growth",
+  "Financial Management",
+  "Operations",
+  "Technology Readiness",
+  "Customer Experience",
+  "Growth & Strategy",
+];
 
 export default function HomePage() {
   return (
