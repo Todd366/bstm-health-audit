@@ -29,7 +29,7 @@ Keep `AUTH_ENABLED=false` until the correct Supabase project has the required sc
 
 ## ELOS export
 
-ELOS export is off by default for devices without a saved preference. It is attempted only when the user enables it in local settings. The server requires:
+ELOS export is off by default. Legacy settings from the previous on-by-default behavior are reset to off unless the user explicitly opts in again. It is attempted only when the current versioned local preference is enabled. The server requires:
 
 - `ELOS_INGEST_KEY`: a server-only secret of at least 32 characters.
 - An endpoint configured by the server-only `ELOS_ENDPOINT` or `ELOS_API_URL`; if neither is set, the server-owned ELOS endpoint fallback is used. `NEXT_PUBLIC_ELOS_ENDPOINT` is intentionally not used because it is public configuration.
