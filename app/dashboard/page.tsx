@@ -67,6 +67,8 @@ export default async function DashboardPage() {
         </Link>
       </div>
 
+      <p className="mb-3 text-xs text-gray-500">Showing up to the 50 most recent account reports.</p>
+
       {list.length === 0 ? (
         <p className="text-sm text-gray-400">No saved audits yet. Run an audit while signed in and it will appear here.</p>
       ) : (
