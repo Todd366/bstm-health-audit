@@ -11,7 +11,7 @@ import DebugPanel from "./DebugPanel";
 import { loadQuestions } from "@/lib/questions";
 import { calculateScores } from "@/lib/scoring";
 import { generateDiagnosis } from "@/lib/diagnosis";
-import { getSettings, addHistory } from "@/lib/localStore";
+import { getSettings, addHistory, getAuditDraft, saveAuditDraft, clearAuditDraft } from "@/lib/localStore";
 
 const categories = loadQuestions();
 
@@ -24,16 +24,41 @@ export default function AuditForm() {
   const [ref, setRef] = useState<string | null>(null);
   const [returned, setReturned] = useState<"none" | "sending" | "sent" | "fail">("none");
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [draftLoaded, setDraftLoaded] = useState(false);
+  const [draftRestored, setDraftRestored] = useState(false);
 
   useEffect(() => {
     const r = new URLSearchParams(window.location.search).get("ref");
     if (r && /^[0-9a-f-]{36}$/i.test(r)) setRef(r);
+
+    const draft = getAuditDraft();
+    if (draft) {
+      setStep(Math.min(draft.step, categories.length + 1));
+      setBusiness(draft.business);
+      const validAnswers: Record<string, number> = {};
+      categories.forEach((category) => category.questions.forEach((question) => {
+        const value = draft.answers[question.id];
+        if (typeof value === "number" && question.answers.some((option) => option.points === value)) {
+          validAnswers[question.id] = value;
+        }
+      }));
+      setAnswers(validAnswers);
+      setDraftRestored(true);
+    }
+    setDraftLoaded(true);
   }, []);
+
+  useEffect(() => {
+    if (!draftLoaded || step < 1 || step > categories.length + 1 || report) return;
+    saveAuditDraft({ step, business, answers });
+  }, [draftLoaded, step, business, answers, report]);
 
   const totalSteps = categories.length + 2;
   const currentCategory = step >= 2 && step <= categories.length + 1 ? categories[step - 2] : null;
 
   async function finishAudit() {
+    clearAuditDraft();
+    setDraftRestored(false);
     const scores = calculateScores(answers, categories);
     const diagnosis = generateDiagnosis(scores);
     const finalReport = { business, scores, diagnosis, generatedAt: new Date().toISOString() };
@@ -99,6 +124,28 @@ export default function AuditForm() {
   return (
     <div className="max-w-2xl mx-auto">
       <ProgressBar current={step} total={totalSteps} />
+
+      {draftRestored && step > 0 && step <= categories.length + 1 && (
+        <div className="mb-4 flex flex-col gap-3 rounded-xl border border-emerald-400/20 bg-emerald-400/[0.06] p-4 text-sm sm:flex-row sm:items-center sm:justify-between" role="status">
+          <div>
+            <p className="font-semibold text-emerald-200">Your assessment draft was restored.</p>
+            <p className="mt-1 text-xs text-gray-400">Progress is saved locally in this browser on this device.</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              clearAuditDraft();
+              setDraftRestored(false);
+              setStep(0);
+              setBusiness(null);
+              setAnswers({});
+            }}
+            className="shrink-0 rounded-lg border border-white/15 px-3 py-2 text-xs text-gray-300 hover:bg-white/[0.06]"
+          >
+            Discard draft and start over
+          </button>
+        </div>
+      )}
 
       {step === 0 && <AuditIntro onStart={() => setStep(1)} />}
 

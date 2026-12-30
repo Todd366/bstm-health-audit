@@ -159,3 +159,70 @@ export function clearHistory(): void {
     if (typeof window !== "undefined") window.localStorage.removeItem(KEY_HISTORY);
   } catch {}
 }
+
+export interface AuditDraft {
+  step: number;
+  business: LocalProfile | null;
+  answers: Record<string, number>;
+  savedAt: string;
+}
+
+const KEY_DRAFT = "bstm_audit_draft";
+
+export function getAuditDraft(): AuditDraft | null {
+  const draft = readJSON(KEY_DRAFT);
+  if (!draft || typeof draft !== "object" || Array.isArray(draft)) return null;
+  if (!Number.isInteger(draft.step) || draft.step < 1 || draft.step > 20) return null;
+  if (!draft.answers || typeof draft.answers !== "object" || Array.isArray(draft.answers)) return null;
+
+  const answers: Record<string, number> = {};
+  Object.entries(draft.answers).slice(0, 100).forEach(([id, value]) => {
+    if (id.length <= 100 && typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 100) {
+      answers[id] = value;
+    }
+  });
+
+  const business = draft.business && typeof draft.business === "object" && !Array.isArray(draft.business)
+    ? {
+        name: str(draft.business.name).trim(),
+        industry: str(draft.business.industry).trim(),
+        location: str(draft.business.location).trim(),
+      }
+    : null;
+
+  return {
+    step: draft.step,
+    business,
+    answers,
+    savedAt: safeDate(draft.savedAt),
+  };
+}
+
+export function saveAuditDraft(draft: Omit<AuditDraft, "savedAt">): boolean {
+  if (!Number.isInteger(draft.step) || draft.step < 1 || draft.step > 20) return false;
+  const answers: Record<string, number> = {};
+  Object.entries(draft.answers || {}).slice(0, 100).forEach(([id, value]) => {
+    if (id.length <= 100 && typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 100) {
+      answers[id] = value;
+    }
+  });
+  const business = draft.business
+    ? {
+        name: str(draft.business.name).trim(),
+        industry: str(draft.business.industry).trim(),
+        location: str(draft.business.location).trim(),
+      }
+    : null;
+  return writeJSON(KEY_DRAFT, {
+    step: draft.step,
+    business,
+    answers,
+    savedAt: new Date().toISOString(),
+  });
+}
+
+export function clearAuditDraft(): void {
+  try {
+    if (typeof window !== "undefined") window.localStorage.removeItem(KEY_DRAFT);
+  } catch {}
+}
