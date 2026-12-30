@@ -6,6 +6,7 @@ import { getProfile, saveProfile, LocalProfile } from "@/lib/localStore";
 export default function ProfilePage() {
   const [form, setForm] = useState<LocalProfile>({ name: "", industry: "", location: "" });
   const [msg, setMsg] = useState("");
+  const [saved, setSaved] = useState<boolean | null>(null);
 
   useEffect(() => {
     setForm(getProfile());
@@ -13,7 +14,9 @@ export default function ProfilePage() {
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    setMsg(saveProfile(form) ? "Saved on this device." : "Could not save. Browser storage may be blocked.");
+    const success = saveProfile(form);
+    setSaved(success);
+    setMsg(success ? "Saved on this device." : "Could not save. Browser storage may be blocked.");
   }
 
   const field = (key: keyof LocalProfile, label: string) => (
@@ -42,7 +45,7 @@ export default function ProfilePage() {
         <button className="w-full bg-emerald-500 hover:bg-emerald-400 text-black font-semibold py-3.5 rounded-xl">
           Save profile
         </button>
-        {msg && <p className="text-sm text-emerald-400">{msg}</p>}
+        {msg && <p className={`text-sm ${saved ? "text-emerald-400" : "text-amber-300"}`} role="status">{msg}</p>}
       </form>
     </main>
   );
