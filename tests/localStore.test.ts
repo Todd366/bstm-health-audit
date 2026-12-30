@@ -115,7 +115,7 @@ test("delete and clear only affect audit history", () => {
     assert.equal(getHistory().length, 0);
     saveProfile({ name: "Keep", industry: "Retail", location: "Palapye" });
     addHistory(sample());
-    clearHistory();
+    assert.equal(clearHistory(), true);
     assert.equal(getHistory().length, 0);
     assert.equal(getProfile().name, "Keep");
   } finally { env.restore(); }
@@ -127,7 +127,10 @@ test("history save reports storage quota or access failures", () => {
     const storage = (globalThis as any).window.localStorage;
     storage.setItem = () => { throw new Error("quota exceeded"); };
     assert.equal(addHistory(sample()), false);
+    assert.equal(deleteHistory("existing-id"), false);
     assert.equal(saveSettings({ autoExportElos: false, saveHistory: false }), false);
+    storage.removeItem = () => { throw new Error("storage unavailable"); };
+    assert.equal(clearHistory(), false);
   } finally { env.restore(); }
 });
 
